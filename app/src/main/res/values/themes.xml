@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.WiFind" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
