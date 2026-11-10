@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">WiFind</string>
+    <string name="tagline">Find where you can actually connect</string>
+
+    <!-- Bottom navigation (UI_SPEC §4.2) -->
+    <string name="nav_home">Home</string>
+    <string name="nav_spots">Spots</string>
+    <string name="nav_compare">Compare</string>
+    <string name="nav_reports">Reports</string>
+
+    <!-- Header gear and back arrow content descriptions -->
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+
+    <!-- Settings placeholder (UI_SPEC §9.1) -->
+    <string name="settings_version">Version %1$s</string>
 </resources>
