@@ -33,4 +33,23 @@ object WiFindDimens {
 
     /** Divider / border hairline. */
     val hairline = 1.dp
+
+    /** Height of the search field. */
+    val searchFieldHeight = 48.dp
+
+    /** Inner padding shared by cards (spot card, dropdown, info card, radio card). */
+    val cardPadding = 16.dp
+
+    /** Leading icon inside a spot card / info card / dropdown. */
+    val spotIconSize = 28.dp
+
+    /** Large icon inside a radio card. */
+    val radioIconSize = 40.dp
+
+    /** Horizontal / vertical padding inside a filter chip. */
+    val chipHPadding = 14.dp
+    val chipVPadding = 8.dp
+
+    /** Gap between filter chips. */
+    val chipSpacing = 8.dp
 }

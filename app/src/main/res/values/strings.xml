@@ -14,4 +14,27 @@
 
     <!-- Settings placeholder (UI_SPEC §9.1) -->
     <string name="settings_version">Version %1$s</string>
+
+    <!-- Shared components (UI_SPEC §4) -->
+    <string name="filter_all">All</string>
+    <string name="filter_video">Video</string>
+    <string name="filter_upload">Upload</string>
+    <string name="filter_download">Download</string>
+    <string name="filter_reading">Reading</string>
+    <string name="search_hint">Search campus locations</string>
+    <string name="location_select_title">Select campus location</string>
+    <string name="location_select_subtitle">Library, laboratory, classroom...</string>
+    <string name="no_ratings">No ratings yet</string>
+    <string name="tested_ago">Tested %1$s</string>
+
+    <!-- Spec copy used by component previews; consumed by the Home, Compare
+         and Reports screens in later build steps (UI_SPEC §5) -->
+    <string name="test_my_connection">Test my connection</string>
+    <string name="next">Next</string>
+    <string name="info_last_tested">Last Tested</string>
+    <string name="info_best_carrier">Best-performing Carrier</string>
+    <string name="report_connectivity_title">Connectivity Report</string>
+    <string name="report_connectivity_desc">Report how well Wi-Fi and mobile data perform at a specific location.</string>
+    <string name="report_suggestion_title">General Suggestion</string>
+    <string name="report_suggestion_desc">Share feedback or suggestions about campus connectivity.</string>
 </resources>

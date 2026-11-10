@@ -64,6 +64,14 @@ object WiFindType {
         lineHeight = 16.sp,
     )
 
+    /** Input text and one-line body copy (search field, info-card line), 14 sp regular. */
+    val bodyText = TextStyle(
+        fontFamily = WiFindFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+    )
+
     /** Rating ("4.5/5"), 16 sp bold. */
     val rating = TextStyle(
         fontFamily = WiFindFontFamily,
