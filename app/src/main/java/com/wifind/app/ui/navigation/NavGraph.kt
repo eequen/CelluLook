@@ -60,10 +60,16 @@ fun WiFindNavGraph() {
             modifier = Modifier.padding(padding),
         ) {
             composable(Routes.HOME) {
-                HomeScreen()
+                HomeScreen(
+                    onOpenSpot = { nav.navigate(Routes.compare(it)) },
+                    // TODO (step 6): run the speed test; §9.2 results sheet afterwards.
+                    onTestConnection = {},
+                )
             }
             composable(Routes.SPOTS) {
-                // Step 3 (UI_SPEC §10): SpotsListScreen with local fake data.
+                SpotsListScreen(
+                    onOpenSpot = { nav.navigate(Routes.compare(it)) },
+                )
             }
             composable(Routes.COMPARE) {
                 // Step 4 (UI_SPEC §10): comparison table and info cards.

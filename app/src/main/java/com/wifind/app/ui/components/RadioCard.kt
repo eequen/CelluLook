@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,7 @@ fun RadioCard(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
+            .shadow(WiFindDimens.cardShadow, shape)
             .clip(shape)
             .background(if (selected) WiFindPalette.selectedFill else WiFindPalette.card)
             .border(WiFindDimens.hairline, WiFindPalette.cardBorder, shape)

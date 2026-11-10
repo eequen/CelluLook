@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,10 +32,7 @@ import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.util.Freshness
-import java.util.Locale
-
-/** UI_SPEC §8: a rating of 4.0 and above is green, below 4.0 is orange. */
-private const val RATING_GOOD_MIN = 4.0
+import com.wifind.app.util.Ratings
 
 /**
  * SpotCard: leading spot icon, bold title, subtitle, and on the right either
@@ -61,6 +59,7 @@ fun SpotCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = WiFindDimens.spotCardHeight)
+            .shadow(WiFindDimens.cardShadow, shape)
             .clip(shape)
             .background(WiFindPalette.card)
             .border(WiFindDimens.hairline, WiFindPalette.cardBorder, shape)
@@ -106,9 +105,9 @@ fun SpotCard(
                 modifier = Modifier.size(20.dp),
             )
             rating != null -> Text(
-                text = String.format(Locale.US, "%.1f/5", rating),
+                text = Ratings.format(rating),
                 style = WiFindType.rating,
-                color = if (rating >= RATING_GOOD_MIN) {
+                color = if (Ratings.isGood(rating)) {
                     WiFindPalette.ratingGood
                 } else {
                     WiFindPalette.ratingFair

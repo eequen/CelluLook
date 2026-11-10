@@ -52,4 +52,13 @@ object WiFindDimens {
 
     /** Gap between filter chips. */
     val chipSpacing = 8.dp
+
+    /** Inner padding of the Home "YOUR CONNECTION" card. */
+    val connectionCardPadding = 20.dp
+
+    /** Wi-Fi icon inside the connection card. */
+    val connectionIconSize = 40.dp
+
+    /** Soft, low elevation on cards and buttons (UI_SPEC §3). */
+    val cardShadow = 2.dp
 }

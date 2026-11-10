@@ -37,4 +37,29 @@
     <string name="report_connectivity_desc">Report how well Wi-Fi and mobile data perform at a specific location.</string>
     <string name="report_suggestion_title">General Suggestion</string>
     <string name="report_suggestion_desc">Share feedback or suggestions about campus connectivity.</string>
+
+    <!-- Home (UI_SPEC §5.1) -->
+    <string name="home_your_connection">YOUR CONNECTION</string>
+    <!-- Temporary copy until step 6 wires ConnectivityManager (UI_SPEC §5.1 status headline). -->
+    <string name="home_conn_status_pending">Not checked yet</string>
+    <string name="home_conn_detail_pending">Network details appear here</string>
+    <string name="home_find_spot">Find a good spot</string>
+    <string name="home_recommended">Recommended Spots</string>
+
+    <!-- Spots (UI_SPEC §5.2) -->
+    <string name="spots_title">Campus Spots</string>
+    <string name="spots_subtitle">Find a connection for your next task.</string>
+    <string name="spots_no_match">No spots match your search.</string>
+    <string name="spots_empty">No campus spots yet.</string>
+
+    <!-- Suggestion line (UI_SPEC §8 — wording editable by the team) -->
+    <string name="suggestion_meetings">Good for meetings</string>
+    <string name="suggestion_uploads">Good for uploads</string>
+    <string name="suggestion_browsing">Suitable for browsing</string>
+    <string name="suggestion_studying">Good for studying</string>
+    <string name="suggestion_basic">Basic tasks recommended</string>
+
+    <!-- States (UI_SPEC §7) -->
+    <string name="error_load">Couldn\'t load spots.</string>
+    <string name="retry">Retry</string>
 </resources>
