@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.wifind.app.data.model.Purpose
-import com.wifind.app.ui.components.SpotCard
 
 /**
  * Day 4: spots list — avg rating, best carrier, last-tested timestamp,
