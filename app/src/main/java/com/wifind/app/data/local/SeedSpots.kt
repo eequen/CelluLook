@@ -1,25 +1,94 @@
 package com.wifind.app.data.local
 
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Spot
 
 /**
- * Day 7: seed 10–15 spots before the demo (Spec §11 Risks).
- * Team edits names/buildings to match the real campus, then uploads to
- * Firestore collection "spots".
+ * Seed spot list (UI_SPEC §8) — the one file the team edits to match the
+ * real campus before the list is uploaded to Firestore.
+ *
+ * The detail lines for RGR Building and Albert Einstein Building are TBD
+ * (team to provide) and intentionally blank; the mockup's joke text must
+ * never be used (§8).
+ *
+ * The aggregates below are fake local data for build-order step 3 (§10) so
+ * the screens can be developed before Firestore lands in step 7. Their values
+ * reproduce the mockup's sample cards (4.5 / 4.2 / 3.8 / 3.5 / 3.2).
  */
 object SeedSpots {
+    const val LIBRARY = "library"
+    const val CICS_LAB_2 = "cics-lab-2"
+    const val STUDENT_LOUNGE = "student-lounge"
+    const val RGR = "rgr"
+    const val ALBERT_EINSTEIN = "albert-einstein"
+
     val spots: List<Spot> = listOf(
-        Spot(id = "lib-101", name = "Library Corner A", building = "Library", floor = "1F"),
-        Spot(id = "lib-201", name = "Library Reading Hall", building = "Library", floor = "2F"),
-        Spot(id = "sci-101", name = "Science Bldg Room 101", building = "Science", floor = "1F"),
-        Spot(id = "sci-202", name = "Science Bldg Room 202", building = "Science", floor = "2F"),
-        Spot(id = "eng-105", name = "Engineering Hall 105", building = "Engineering", floor = "1F"),
-        Spot(id = "eng-can", name = "Engineering Canteen", building = "Engineering", floor = "GF"),
-        Spot(id = "main-quad", name = "Main Quad Benches", building = "Outdoor", floor = "GF"),
-        Spot(id = "dorm-lobby", name = "Dorm Lobby", building = "Dormitory", floor = "GF"),
-        Spot(id = "gym-ent", name = "Gym Entrance", building = "Gymnasium", floor = "GF"),
-        Spot(id = "cafe-01", name = "Campus Cafe", building = "Student Center", floor = "GF"),
-        Spot(id = "cs-lab1", name = "CS Lab 1", building = "ICT", floor = "2F"),
-        Spot(id = "cs-lab2", name = "CS Lab 2", building = "ICT", floor = "2F")
+        Spot(
+            id = LIBRARY,
+            name = "Library",
+            building = "AEB",
+            floor = "Floor 2",
+            reportCount = 12,
+            avgVideo = 4.4,
+            avgUpload = 4.4,
+            avgDownload = 4.5,
+            avgReading = 4.7,
+            bestCarrier = Carrier.GLOBE,
+            lastTestedEpochMs = hoursAgo(2),
+        ),
+        Spot(
+            id = CICS_LAB_2,
+            name = "Computer Laboratory 2 (CICS)",
+            building = "CICS",
+            floor = "Floor 3",
+            reportCount = 8,
+            avgVideo = 4.5,
+            avgUpload = 4.1,
+            avgDownload = 4.2,
+            avgReading = 4.0,
+            bestCarrier = Carrier.SMART,
+            lastTestedEpochMs = hoursAgo(26),
+        ),
+        Spot(
+            id = STUDENT_LOUNGE,
+            name = "Student Lounge",
+            building = "In front of CICS",
+            floor = "",
+            reportCount = 5,
+            avgVideo = 3.6,
+            avgUpload = 3.7,
+            avgDownload = 4.1,
+            avgReading = 3.8,
+            bestCarrier = Carrier.DITO,
+            lastTestedEpochMs = hoursAgo(1),
+        ),
+        Spot(
+            id = RGR,
+            name = "RGR Building",
+            building = "",
+            floor = "",
+            reportCount = 6,
+            avgVideo = 3.4,
+            avgUpload = 3.3,
+            avgDownload = 3.7,
+            avgReading = 3.6,
+            bestCarrier = Carrier.GLOBE,
+            lastTestedEpochMs = hoursAgo(50),
+        ),
+        Spot(
+            id = ALBERT_EINSTEIN,
+            name = "Albert Einstein Building",
+            building = "",
+            floor = "",
+            reportCount = 4,
+            avgVideo = 3.1,
+            avgUpload = 3.0,
+            avgDownload = 3.4,
+            avgReading = 3.3,
+            bestCarrier = Carrier.SMART,
+            lastTestedEpochMs = hoursAgo(75),
+        ),
     )
+
+    private fun hoursAgo(hours: Long): Long = System.currentTimeMillis() - hours * 3_600_000
 }

@@ -29,4 +29,12 @@ data class Spot(
         Purpose.DOWNLOADING -> avgDownload
         Purpose.READING -> avgReading
     }
+
+    /**
+     * Card detail line, e.g. "AEB Floor 2". Blank when the team has not
+     * supplied it yet (UI_SPEC §8: RGR and Albert Einstein are TBD).
+     * Not a Firestore field.
+     */
+    fun detailLine(): String =
+        listOf(building, floor).filter { it.isNotBlank() }.joinToString(" ")
 }
