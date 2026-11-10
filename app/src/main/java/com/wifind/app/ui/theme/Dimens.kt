@@ -61,4 +61,7 @@ object WiFindDimens {
 
     /** Soft, low elevation on cards and buttons (UI_SPEC §3). */
     val cardShadow = 2.dp
+
+    /** Row height in the Compare table (UI_SPEC §5.3, approx.). */
+    val tableRowHeight = 48.dp
 }

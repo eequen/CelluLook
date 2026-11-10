@@ -1,5 +1,6 @@
 package com.wifind.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,9 +15,16 @@ import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 
-/** Shared error state: short inline message with a retry action (UI_SPEC §7). */
+/**
+ * Shared error state: short inline message with a retry action (UI_SPEC §7).
+ * [messageRes] lets each screen use its own copy (default: spots).
+ */
 @Composable
-fun ErrorState(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorState(
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes messageRes: Int = R.string.error_load,
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -24,7 +32,7 @@ fun ErrorState(onRetry: () -> Unit, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.error_load),
+            text = stringResource(messageRes),
             style = WiFindType.bodyText,
             color = WiFindPalette.ink,
         )

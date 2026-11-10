@@ -1,6 +1,11 @@
 package com.wifind.app.di
 
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+import com.wifind.app.data.remote.FirestoreDataSource
+import com.wifind.app.data.repository.FirestoreReportFeedRepository
 import com.wifind.app.data.repository.FakeSpotRepository
+import com.wifind.app.data.repository.ReportFeedRepository
 import com.wifind.app.data.repository.SpotRepository
 
 /**
@@ -12,4 +17,7 @@ import com.wifind.app.data.repository.SpotRepository
 object AppGraph {
     /** Step 7 replaces this with the Firestore-backed SpotRepository. */
     val spotRepository: SpotRepository = FakeSpotRepository()
+
+    val reportFeedRepository: ReportFeedRepository =
+        FirestoreReportFeedRepository(FirestoreDataSource(Firebase.firestore))
 }

@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,14 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +30,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wifind.app.R
 import com.wifind.app.di.AppGraph
 import com.wifind.app.ui.components.ErrorState
-import com.wifind.app.ui.components.LocationDropdown
 import com.wifind.app.ui.components.PrimaryButton
 import com.wifind.app.ui.components.SpotCard
 import com.wifind.app.ui.components.SpotCardSkeleton
+import com.wifind.app.ui.components.SpotPicker
 import com.wifind.app.ui.components.spotIcon
 import com.wifind.app.ui.components.suggestionText
 import com.wifind.app.ui.icons.AppIcons
@@ -79,7 +73,11 @@ fun HomeScreen(
         Spacer(Modifier.height(24.dp))
         SectionHeading(R.string.home_find_spot)
         Spacer(Modifier.height(12.dp))
-        LocationPicker(success = success, onSelect = vm::selectSpot)
+        SpotPicker(
+            spots = success?.spots.orEmpty(),
+            selectedSpotId = success?.selectedSpotId,
+            onSelect = vm::selectSpot,
+        )
 
         Spacer(Modifier.height(24.dp))
         SectionHeading(R.string.home_recommended)
@@ -150,47 +148,6 @@ private fun ConnectionCard(onTest: () -> Unit, modifier: Modifier = Modifier) {
             text = stringResource(R.string.test_my_connection),
             onClick = onTest,
         )
-    }
-}
-
-/**
- * Location dropdown with a spot picker (§9.3 default: choosing a spot sets
- * the current spot used by "Test my connection", once step 6 uses it).
- */
-@Composable
-private fun LocationPicker(
-    success: HomeUiState.Success?,
-    onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val selectedId = success?.selectedSpotId
-    val selected = success?.spots?.firstOrNull { it.id == selectedId }
-
-    Box(modifier.fillMaxWidth()) {
-        LocationDropdown(
-            title = selected?.name ?: stringResource(R.string.location_select_title),
-            subtitle = selected?.detailLine()?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.location_select_subtitle),
-            onClick = { if (success != null) menuOpen = true },
-        )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            success?.spots?.forEach { spot ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = spot.name,
-                            style = WiFindType.bodyText,
-                            color = WiFindPalette.ink,
-                        )
-                    },
-                    onClick = {
-                        onSelect(spot.id)
-                        menuOpen = false
-                    },
-                )
-            }
-        }
     }
 }
 

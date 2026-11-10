@@ -59,6 +59,25 @@
     <string name="suggestion_studying">Good for studying</string>
     <string name="suggestion_basic">Basic tasks recommended</string>
 
+    <!-- Compare (UI_SPEC §5.3) -->
+    <string name="compare_title">Compare Connectivity</string>
+    <string name="compare_subtitle">Compare network performance at a campus spot.</string>
+    <string name="compare_col_metric">Metric</string>
+    <string name="compare_row_signal">Signal (dBm)</string>
+    <string name="compare_row_download">Download (Mbps)</string>
+    <string name="compare_row_latency">Latency (ms)</string>
+    <string name="compare_best_carrier_text">%1$s performs best overall.</string>
+    <!-- Empty table cell (§5.3). -->
+    <string name="compare_no_data">-</string>
+    <string name="compare_error">Couldn\'t load comparison data.</string>
+
+    <!-- Carrier display names (Compare table headers, best-carrier sentence) -->
+    <string name="carrier_globe">Globe</string>
+    <string name="carrier_smart">Smart</string>
+    <string name="carrier_dito">DITO</string>
+    <string name="carrier_wifi">Wi-Fi</string>
+    <string name="carrier_unknown">Unknown</string>
+
     <!-- States (UI_SPEC §7) -->
     <string name="error_load">Couldn\'t load spots.</string>
     <string name="retry">Retry</string>

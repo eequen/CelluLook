@@ -72,7 +72,7 @@ fun WiFindNavGraph() {
                 )
             }
             composable(Routes.COMPARE) {
-                // Step 4 (UI_SPEC §10): comparison table and info cards.
+                CompareScreen()
             }
             composable(Routes.REPORTS) {
                 ReportsScreen()
@@ -101,7 +101,7 @@ fun WiFindNavGraph() {
                 arguments = listOf(navArgument("spotId") { type = NavType.StringType }),
             ) {
                 val id = it.arguments?.getString("spotId").orEmpty()
-                CompareScreen(spotId = id, onBack = { nav.popBackStack() })
+                CompareScreen(initialSpotId = id, onBack = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(onBack = { nav.popBackStack() })
