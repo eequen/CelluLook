@@ -9,6 +9,8 @@
 
     <!-- Required to read Wi-Fi SSID/BSSID on Android 8.1+ -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Must be declared together with FINE on Android 12+ -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Carrier / signal info; request at runtime, degrade gracefully -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />

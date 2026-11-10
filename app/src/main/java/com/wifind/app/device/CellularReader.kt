@@ -58,8 +58,17 @@ class CellularReader(private val context: Context) {
         else NetworkGen.UNKNOWN
     }
 
+    /**
+     * dBm from [SignalStrength.cellSignalStrengths] (API 29+).
+     * Returns null below Android 10: no public API exposes dBm there, so callers
+     * use the manual-input fallback (AGENTS.md "manual input fallback" rule).
+     */
     private fun extractDbm(signal: SignalStrength): Int? = try {
-        signal.cellSignalStrengths.maxOfOrNull { it.dbm }.takeIf { it != Int.MAX_VALUE }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            signal.cellSignalStrengths.maxOfOrNull { it.dbm }.takeIf { it != Int.MAX_VALUE }
+        } else {
+            null
+        }
     } catch (_: Exception) {
         null
     }

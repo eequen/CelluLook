@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 object Permissions {
     val REQUIRED = arrayOf(
         Manifest.permission.ACCESS_FINE_LOCATION,
+        // Requested together with FINE (required on Android 12+)
+        Manifest.permission.ACCESS_COARSE_LOCATION,
         Manifest.permission.READ_PHONE_STATE
     )
 

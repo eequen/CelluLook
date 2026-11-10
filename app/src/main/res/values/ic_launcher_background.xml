@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navy from UI_SPEC §3; matches the logo tile in the mockups. -->
+    <color name="ic_launcher_background">#0B3D82</color>
+</resources>
