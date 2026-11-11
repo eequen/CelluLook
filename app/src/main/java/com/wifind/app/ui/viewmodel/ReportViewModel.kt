@@ -1,8 +1,11 @@
 package com.wifind.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
+import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.ManualNetworkInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -14,10 +17,13 @@ import kotlinx.coroutines.flow.update
  * graph entry in NavGraph, so the state survives step transitions and back
  * navigation but not a finished report.
  *
- * Step 6 adds the auto-read device snapshot and speed result; step 7 adds
- * `submit()` (UI_SPEC §10 build order).
+ * Step 6 adds the speed test and the manual carrier/network-type fallback
+ * the rate-step snapshot uses (§7); step 7 adds `submit()`.
  */
-class ReportViewModel : ViewModel() {
+class ReportViewModel(
+    tester: ConnectionTester,
+    manualInput: MutableStateFlow<ManualNetworkInput>,
+) : ViewModel() {
 
     /** Everything the flow collects before a report can be built. */
     data class Form(
@@ -30,6 +36,18 @@ class ReportViewModel : ViewModel() {
 
     private val _form = MutableStateFlow(Form())
     val form: StateFlow<Form> = _form
+
+    /** Speed test + manual carrier/network-type fallback (§7). */
+    private val connection = ConnectionInputState(tester, manualInput)
+    val speed: StateFlow<SpeedUiState> get() = connection.speed
+    val manual: StateFlow<ManualNetworkInput> get() = connection.manual
+
+    /** Runs the optional speed test from the rate step (§5.11 flow). */
+    fun runSpeedTest() = connection.runSpeedTest(viewModelScope)
+
+    /** Saves the manual carrier/network-type fallback (§7). */
+    fun setManualNetwork(carrier: String?, networkType: String?) =
+        connection.setManualNetwork(carrier, networkType)
 
     fun selectSpot(spot: Spot?) {
         _form.update { it.copy(selectedSpot = spot) }
@@ -50,6 +68,7 @@ class ReportViewModel : ViewModel() {
     /** Clears everything so the next report starts fresh (confirm -> Home). */
     fun reset() {
         _form.value = Form()
+        connection.resetSpeed()
     }
 
     companion object {

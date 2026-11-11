@@ -23,11 +23,16 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,24 +45,39 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wifind.app.R
+import com.wifind.app.data.model.Carrier
+import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
+import com.wifind.app.data.model.Transport
+import com.wifind.app.device.CellularSnapshot
+import com.wifind.app.device.DeviceDetails
+import com.wifind.app.device.ManualNetworkInput
+import com.wifind.app.di.AppGraph
+import com.wifind.app.ui.components.ManualNetworkDialog
+import com.wifind.app.ui.components.MetricRow
 import com.wifind.app.ui.components.PrimaryButton
 import com.wifind.app.ui.components.StarRatingRow
+import com.wifind.app.ui.components.connectionDetailLine
+import com.wifind.app.ui.components.manualCarrierPrefill
+import com.wifind.app.ui.components.manualNetworkPrefill
+import com.wifind.app.ui.components.rememberDeviceDetails
 import com.wifind.app.ui.components.spotIcon
 import com.wifind.app.ui.icons.AppIcons
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.ui.viewmodel.ReportViewModel
+import com.wifind.app.ui.viewmodel.SpeedUiState
+import com.wifind.app.util.ConnectionFormat
 
 /**
- * Reports step 3 (UI_SPEC §5.6): chosen-spot summary, one star row per
- * purpose with its helper line, and the optional 0/200 notes field, all from
- * the mockup's rate concept (page 7). Pushed inside the flow, so it shows its
- * own back header and no shell; back returns one step (§6). Step 6 adds the
- * auto-read Wi-Fi/cellular snapshot and the speed test above the rating rows;
- * step 7 wires Next to `submit()`.
+ * Reports step 3 (UI_SPEC §5.6): chosen-spot summary, the auto-read
+ * connection snapshot with the optional speed test (step 6), one star row
+ * per purpose with its helper line, and the optional 0/200 notes field, all
+ * from the mockup's rate concept (page 7). Pushed inside the flow, so it
+ * shows its own back header and no shell; back returns one step (§6).
+ * Step 7 wires Next to `submit()`.
  */
 @Composable
 fun ReportRateScreen(
@@ -67,6 +87,24 @@ fun ReportRateScreen(
     modifier: Modifier = Modifier,
 ) {
     val form by vm.form.collectAsStateWithLifecycle()
+    val speed by vm.speed.collectAsStateWithLifecycle()
+    val manual by vm.manual.collectAsStateWithLifecycle()
+    val transport by AppGraph.networkMonitor.transportFlow()
+        .collectAsStateWithLifecycle(initialValue = Transport.UNKNOWN)
+    val details = rememberDeviceDetails(AppGraph.wifiReader, AppGraph.cellularReader, transport)
+    var showManual by rememberSaveable { mutableStateOf(false) }
+
+    if (showManual) {
+        ManualNetworkDialog(
+            carrier = manualCarrierPrefill(details, manual),
+            networkType = manualNetworkPrefill(details, manual),
+            onSave = { carrier, type ->
+                vm.setManualNetwork(carrier, type)
+                showManual = false
+            },
+            onDismiss = { showManual = false },
+        )
+    }
 
     Column(
         modifier = modifier
@@ -103,6 +141,15 @@ fun ReportRateScreen(
                 SpotSummaryCard(spot)
                 Spacer(Modifier.height(20.dp))
             }
+            ConnectionSnapshotCard(
+                transport = transport,
+                details = details,
+                manual = manual,
+                speed = speed,
+                onRunTest = vm::runSpeedTest,
+                onEditManual = { showManual = true },
+            )
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = stringResource(R.string.rate_heading),
                 style = WiFindType.sectionHeading,
@@ -180,6 +227,132 @@ private fun SpotSummaryCard(spot: Spot, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+/**
+ * Auto-read connection snapshot + optional speed test (step 6; §5.11 flow:
+ * "auto-read Wi-Fi and cellular details, optionally run the speed test").
+ * Missing device values render as "-" or open the §7 manual-input dialog —
+ * never a fake reading (§8).
+ */
+@Composable
+private fun ConnectionSnapshotCard(
+    transport: Transport,
+    details: DeviceDetails?,
+    manual: ManualNetworkInput,
+    speed: SpeedUiState,
+    onRunTest: () -> Unit,
+    onEditManual: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(WiFindDimens.cardRadius)
+    val cellular = details?.cellular
+        ?: CellularSnapshot(Carrier.UNKNOWN, NetworkGen.UNKNOWN, null, null)
+    val showManual = transport == Transport.CELLULAR &&
+        ConnectionFormat.needsManualCellularInput(cellular)
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .shadow(WiFindDimens.cardShadow, shape)
+            .clip(shape)
+            .background(WiFindPalette.card)
+            .border(WiFindDimens.hairline, WiFindPalette.cardBorder, shape)
+            .padding(WiFindDimens.cardPadding),
+    ) {
+        Text(
+            text = stringResource(R.string.rate_snapshot_heading),
+            style = WiFindType.cardTitle,
+            color = WiFindPalette.ink,
+        )
+        Spacer(Modifier.height(8.dp))
+        val detail = connectionDetailLine(transport, details, manual)
+        Text(
+            text = when {
+                detail.isNotEmpty() -> detail
+                transport == Transport.OFFLINE -> stringResource(R.string.home_conn_status_offline)
+                transport == Transport.UNKNOWN -> stringResource(R.string.home_conn_status_pending)
+                else -> stringResource(R.string.home_conn_detail_unavailable)
+            },
+            style = WiFindType.cardSubtitle,
+            color = WiFindPalette.ink,
+        )
+        Spacer(Modifier.height(12.dp))
+        val dash = stringResource(R.string.compare_no_data)
+        when (speed) {
+            SpeedUiState.Idle -> PrimaryButton(
+                text = stringResource(R.string.rate_run_test),
+                onClick = onRunTest,
+            )
+
+            SpeedUiState.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = WiFindPalette.navy,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.test_running),
+                    style = WiFindType.bodyText,
+                    color = WiFindPalette.ink,
+                )
+            }
+
+            is SpeedUiState.Done -> {
+                MetricRow(
+                    label = stringResource(R.string.result_download),
+                    value = ConnectionFormat.mbps(speed.result.downloadMbps)
+                        ?.let { stringResource(R.string.value_mbps, it) } ?: dash,
+                )
+                MetricRow(
+                    label = stringResource(R.string.result_latency),
+                    value = speed.result.latencyMs
+                        ?.let { stringResource(R.string.value_ms, it) } ?: dash,
+                )
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(
+                    text = stringResource(R.string.rate_run_test),
+                    onClick = onRunTest,
+                )
+            }
+
+            SpeedUiState.NoConnection -> {
+                Text(
+                    text = stringResource(R.string.test_no_connection),
+                    style = WiFindType.bodyText,
+                    color = WiFindPalette.ink,
+                )
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(
+                    text = stringResource(R.string.retry),
+                    onClick = onRunTest,
+                )
+            }
+
+            SpeedUiState.Error -> {
+                Text(
+                    text = stringResource(R.string.test_failed),
+                    style = WiFindType.bodyText,
+                    color = WiFindPalette.ink,
+                )
+                Spacer(Modifier.height(8.dp))
+                PrimaryButton(
+                    text = stringResource(R.string.retry),
+                    onClick = onRunTest,
+                )
+            }
+        }
+        if (showManual) {
+            Spacer(Modifier.height(4.dp))
+            TextButton(onClick = onEditManual) {
+                Text(
+                    text = stringResource(R.string.manual_network_title),
+                    color = WiFindPalette.navy,
+                )
+            }
         }
     }
 }

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wifind.app.data.model.Spot
 import com.wifind.app.data.repository.SpotRepository
+import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.ManualNetworkInput
 import com.wifind.app.util.Ratings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,8 +24,8 @@ sealed interface HomeUiState {
 
     /**
      * [recommended] = top-rated spots with data, newest first (§5.1).
-     * [selectedSpotId] is the dropdown choice used by "Test my connection"
-     * once step 6 wires it (§9.3 default).
+     * [selectedSpotId] is the dropdown choice that "Add to a report"
+     * preselects in the report flow (§9.3 default).
      */
     data class Success(
         val spots: List<Spot>,
@@ -36,10 +38,24 @@ sealed interface HomeUiState {
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val repository: SpotRepository,
+    tester: ConnectionTester,
+    manualInput: MutableStateFlow<ManualNetworkInput>,
 ) : ViewModel() {
 
     private val selectedIdFlow = MutableStateFlow<String?>(null)
     private val retryFlow = MutableStateFlow(0)
+
+    /** Speed test + manual carrier/network-type fallback (§7, §9.2). */
+    private val connection = ConnectionInputState(tester, manualInput)
+    val speed: StateFlow<SpeedUiState> get() = connection.speed
+    val manual: StateFlow<ManualNetworkInput> get() = connection.manual
+
+    /** Runs the connection test for the results sheet (guarded against taps). */
+    fun runSpeedTest() = connection.runSpeedTest(viewModelScope)
+
+    /** Saves the manual carrier/network-type fallback (§7). */
+    fun setManualNetwork(carrier: String?, networkType: String?) =
+        connection.setManualNetwork(carrier, networkType)
 
     val uiState: StateFlow<HomeUiState> = combine(
         retryFlow.flatMapLatest {

@@ -47,6 +47,7 @@ import com.wifind.app.ui.components.ErrorState
 import com.wifind.app.ui.components.FilterChipRow
 import com.wifind.app.ui.components.InfoCard
 import com.wifind.app.ui.components.SpotPicker
+import com.wifind.app.ui.components.carrierName
 import com.wifind.app.ui.icons.AppIcons
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
@@ -285,15 +286,6 @@ private fun CompareTableSkeleton(modifier: Modifier = Modifier) {
             .clip(shape)
             .background(WiFindPalette.navSelected),
     )
-}
-
-@Composable
-private fun carrierName(carrier: Carrier): String = when (carrier) {
-    Carrier.GLOBE -> stringResource(R.string.carrier_globe)
-    Carrier.SMART -> stringResource(R.string.carrier_smart)
-    Carrier.DITO -> stringResource(R.string.carrier_dito)
-    Carrier.WIFI -> stringResource(R.string.carrier_wifi)
-    Carrier.UNKNOWN -> stringResource(R.string.carrier_unknown)
 }
 
 // Placeholder data below: previews only (UI_SPEC §8).

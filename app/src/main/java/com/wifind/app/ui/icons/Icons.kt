@@ -8,8 +8,10 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -100,4 +102,12 @@ object AppIcons {
 
     @Composable
     fun taskReading(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.MenuBook) // TODO: replace with team icon
+
+    // Connection card (UI_SPEC §5.1: mobile-data and offline headlines).
+
+    @Composable
+    fun cellular(): Painter = rememberVectorPainter(Icons.Filled.SignalCellularAlt) // TODO: replace with team icon
+
+    @Composable
+    fun wifiOff(): Painter = rememberVectorPainter(Icons.Filled.WifiOff) // TODO: replace with team icon
 }

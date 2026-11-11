@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.wifind.app.di.AppGraph
 import com.wifind.app.ui.components.AppHeader
 import com.wifind.app.ui.components.BottomNavBar
 import com.wifind.app.ui.screens.compare.CompareScreen
@@ -78,8 +80,7 @@ fun WiFindNavGraph() {
             composable(Routes.HOME) {
                 HomeScreen(
                     onOpenSpot = { nav.navigate(Routes.compare(it)) },
-                    // TODO (step 6): run the speed test; §9.2 results sheet afterwards.
-                    onTestConnection = {},
+                    onAddReport = { nav.navigate(Routes.REPORTS) },
                 )
             }
             composable(Routes.SPOTS) {
@@ -94,7 +95,16 @@ fun WiFindNavGraph() {
             // Reports flow (UI_SPEC §5.4–5.6): nested graph so back returns
             // one step and the flow's state can be scoped to the graph entry.
             navigation(startDestination = Routes.REPORTS, route = Routes.REPORTS_FLOW) {
-                composable(Routes.REPORTS) {
+                composable(Routes.REPORTS) { entry ->
+                    val flowVm = reportsFlowViewModel(entry, nav)
+                    // §9.3: Home's "Add to a report" preselects the spot the
+                    // test was run for; consumed once, then cleared.
+                    LaunchedEffect(Unit) {
+                        AppGraph.pendingReportSpot.value?.let { spot ->
+                            flowVm.selectSpot(spot)
+                            AppGraph.pendingReportSpot.value = null
+                        }
+                    }
                     ReportsTypeScreen(onNext = { nav.navigate(Routes.REPORTS_LOCATION) })
                 }
                 composable(Routes.REPORTS_LOCATION) { entry ->
@@ -162,5 +172,13 @@ fun WiFindNavGraph() {
 @Composable
 private fun reportsFlowViewModel(entry: NavBackStackEntry, nav: NavHostController): ReportViewModel {
     val graphEntry = remember(entry) { nav.getBackStackEntry(Routes.REPORTS_FLOW) }
-    return viewModel(viewModelStoreOwner = graphEntry, initializer = { ReportViewModel() })
+    return viewModel(
+        viewModelStoreOwner = graphEntry,
+        initializer = {
+            ReportViewModel(
+                tester = AppGraph.connectionTester,
+                manualInput = AppGraph.manualNetworkInput,
+            )
+        },
+    )
 }
