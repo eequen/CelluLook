@@ -64,4 +64,19 @@ object WiFindDimens {
 
     /** Row height in the Compare table (UI_SPEC §5.3, approx.). */
     val tableRowHeight = 48.dp
+
+    /** Leading icon on a rate row (UI_SPEC §5.6, approx.). */
+    val rateIconSize = 24.dp
+
+    /** Filled/hollow star glyph in a rate row (mockup page 7, approx.). */
+    val starIconSize = 22.dp
+
+    /** Tappable box around each star, keeps the row's hit targets sane. */
+    val starHitSize = 32.dp
+
+    /** Minimum height of the "Additional details" field (mockup page 7). */
+    val detailsFieldMinHeight = 64.dp
+
+    /** Success icon on the confirmation screen (UI_SPEC §9.5). */
+    val confirmIconSize = 56.dp
 }

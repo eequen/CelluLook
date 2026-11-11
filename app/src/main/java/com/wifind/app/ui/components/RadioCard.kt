@@ -38,7 +38,8 @@ import com.wifind.app.ui.theme.WiFindType
  * RadioCard: card with a radio indicator, large icon, title and description
  * (UI_SPEC §4.9). The selected card is filled with [WiFindPalette.selectedFill];
  * [enabled] = false dims the card for options that are not available yet
- * (UI_SPEC §9.4, "Coming soon").
+ * (UI_SPEC §9.4, "Coming soon"). [trailingLabel] shows that status text on
+ * the card's trailing edge.
  */
 @Composable
 fun RadioCard(
@@ -49,6 +50,7 @@ fun RadioCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    trailingLabel: String? = null,
 ) {
     val shape = RoundedCornerShape(WiFindDimens.cardRadius)
     Row(
@@ -95,6 +97,16 @@ fun RadioCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (trailingLabel != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = trailingLabel,
+                style = WiFindType.chipLabel,
+                color = WiFindPalette.ink.copy(alpha = 0.65f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -122,6 +134,7 @@ private fun RadioCardPreview() {
                 selected = false,
                 onClick = {},
                 enabled = false,
+                trailingLabel = stringResource(R.string.report_coming_soon),
             )
         }
     }

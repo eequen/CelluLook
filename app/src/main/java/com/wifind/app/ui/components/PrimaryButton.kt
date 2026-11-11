@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
@@ -25,13 +26,15 @@ import com.wifind.app.ui.theme.WiFindType
 
 /**
  * PrimaryButton: full width within its container, navy vertical gradient,
- * white bold label (UI_SPEC §4.3).
+ * white bold label (UI_SPEC §4.3). [enabled] = false dims the button and
+ * blocks clicks (used while the reports flow needs a selection).
  */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(WiFindDimens.buttonRadius)
     Box(
@@ -41,7 +44,8 @@ fun PrimaryButton(
             .shadow(WiFindDimens.cardShadow, shape)
             .clip(shape)
             .background(WiFindGradients.navyVertical)
-            .clickable(onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {

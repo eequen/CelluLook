@@ -2,9 +2,14 @@ package com.wifind.app.ui.icons
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -78,4 +83,21 @@ object AppIcons {
 
     @Composable
     fun chevronDown(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowDown) // TODO: replace with team icon (ic_chevron_down)
+
+    // Reports flow (UI_SPEC §5.6 rate rows; mockup page 7).
+
+    @Composable
+    fun star(): Painter = rememberVectorPainter(Icons.Filled.Star) // TODO: replace with team icon (ic_star)
+
+    @Composable
+    fun taskVideo(): Painter = rememberVectorPainter(Icons.Filled.Videocam) // TODO: replace with team icon
+
+    @Composable
+    fun taskUpload(): Painter = rememberVectorPainter(Icons.Filled.CloudUpload) // TODO: replace with team icon
+
+    @Composable
+    fun taskDownload(): Painter = rememberVectorPainter(Icons.Filled.Download) // TODO: replace with team icon
+
+    @Composable
+    fun taskReading(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.MenuBook) // TODO: replace with team icon
 }
