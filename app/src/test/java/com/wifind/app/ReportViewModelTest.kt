@@ -1,0 +1,70 @@
+package com.wifind.app.ui.viewmodel
+
+import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Spot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReportViewModelTest {
+
+    private val vm = ReportViewModel()
+
+    @Test
+    fun initialForm_isEmpty() {
+        val form = vm.form.value
+        assertNull(form.selectedSpot)
+        assertTrue(form.ratings.isEmpty())
+        assertEquals("", form.details)
+    }
+
+    @Test
+    fun setRating_storesStarsPerPurpose() {
+        vm.setRating(Purpose.VIDEO_CLASS, 4)
+        vm.setRating(Purpose.UPLOADING, 2)
+        val form = vm.form.value
+        assertEquals(4, form.ratings[Purpose.VIDEO_CLASS])
+        assertEquals(2, form.ratings[Purpose.UPLOADING])
+        assertEquals(2, form.ratings.size)
+    }
+
+    @Test
+    fun setRating_clampsTo1To5() {
+        vm.setRating(Purpose.READING, 99)
+        assertEquals(5, vm.form.value.ratings[Purpose.READING])
+        vm.setRating(Purpose.READING, -3)
+        assertEquals(1, vm.form.value.ratings[Purpose.READING])
+    }
+
+    @Test
+    fun setDetails_truncatesAtMaxDetails() {
+        vm.setDetails("x".repeat(ReportViewModel.MAX_DETAILS + 50))
+        assertEquals(ReportViewModel.MAX_DETAILS, vm.form.value.details.length)
+
+        vm.setDetails("short note")
+        assertEquals("short note", vm.form.value.details)
+    }
+
+    @Test
+    fun selectSpot_keepsTheChosenSpot() {
+        val spot = Spot(id = "library", name = "Library")
+        vm.selectSpot(spot)
+        assertEquals(spot, vm.form.value.selectedSpot)
+
+        vm.selectSpot(null)
+        assertNull(vm.form.value.selectedSpot)
+    }
+
+    @Test
+    fun reset_clearsEverything() {
+        vm.selectSpot(Spot(id = "library", name = "Library"))
+        vm.setRating(Purpose.VIDEO_CLASS, 5)
+        vm.setDetails("notes")
+        vm.reset()
+        val form = vm.form.value
+        assertNull(form.selectedSpot)
+        assertTrue(form.ratings.isEmpty())
+        assertEquals("", form.details)
+    }
+}
