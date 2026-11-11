@@ -2,7 +2,6 @@ package com.wifind.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,12 +33,4 @@ fun SpotCardSkeleton(modifier: Modifier = Modifier) {
             .clip(shape)
             .background(WiFindPalette.navSelected),
     )
-}
-
-@Composable
-fun PurposeRatingRow(label: String, rating: Int, onChange: (Int) -> Unit) {
-    Row {
-        Text("$label: $rating / 5")
-        // TODO: 5 tappable stars calling onChange
-    }
 }
