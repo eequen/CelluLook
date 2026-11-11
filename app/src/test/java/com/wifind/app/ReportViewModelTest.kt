@@ -2,6 +2,11 @@ package com.wifind.app.ui.viewmodel
 
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
+import com.wifind.app.data.model.Transport
+import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.ManualNetworkInput
+import com.wifind.app.device.SpeedResult
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -9,7 +14,15 @@ import org.junit.Test
 
 class ReportViewModelTest {
 
-    private val vm = ReportViewModel()
+    private val manualInput = MutableStateFlow(ManualNetworkInput())
+
+    private val vm = ReportViewModel(
+        tester = ConnectionTester(
+            currentTransport = { Transport.WIFI },
+            test = { SpeedResult(downloadMbps = 24.8, latencyMs = 84) },
+        ),
+        manualInput = manualInput,
+    )
 
     @Test
     fun initialForm_isEmpty() {
@@ -17,6 +30,24 @@ class ReportViewModelTest {
         assertNull(form.selectedSpot)
         assertTrue(form.ratings.isEmpty())
         assertEquals("", form.details)
+    }
+
+    @Test
+    fun speed_startsIdle() {
+        assertEquals(SpeedUiState.Idle, vm.speed.value)
+    }
+
+    @Test
+    fun setManualNetwork_trimsAndStoresBothFields() {
+        vm.setManualNetwork("  Globe  ", " LTE ")
+        assertEquals(ManualNetworkInput(carrier = "Globe", networkType = "LTE"), manualInput.value)
+    }
+
+    @Test
+    fun setManualNetwork_blankFieldsClearTheFallback() {
+        vm.setManualNetwork("Globe", "LTE")
+        vm.setManualNetwork("   ", "")
+        assertEquals(ManualNetworkInput(carrier = null, networkType = null), manualInput.value)
     }
 
     @Test
