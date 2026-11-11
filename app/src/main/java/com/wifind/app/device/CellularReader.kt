@@ -21,11 +21,23 @@ class CellularReader(private val context: Context) {
     fun read(signal: SignalStrength? = null): CellularSnapshot {
         return try {
             val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            val op = tm.networkOperatorName?.ifBlank { null }
+            // Each permission-sensitive read degrades on its own: without
+            // READ_PHONE_STATE the carrier still shows and the rest falls
+            // back to manual input (UI_SPEC §7).
+            val op = runCatching { tm.networkOperatorName?.ifBlank { null } }.getOrNull()
+            val type = runCatching { tm.dataNetworkType }.getOrNull()
+            // SignalStrength normally arrives via a telephony callback; fall
+            // back to the direct read so the card can show dBm. The call needs
+            // API 28 and only yields dBm on 29+, so skip it below that.
+            val strength = signal ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching { tm.signalStrength }.getOrNull()
+            } else {
+                null
+            }
             CellularSnapshot(
                 carrier = matchCarrier(op),
-                networkGen = genOf(tm.dataNetworkType),
-                dbm = signal?.let { extractDbm(it) },
+                networkGen = type?.let { genOf(it) } ?: NetworkGen.UNKNOWN,
+                dbm = strength?.let { extractDbm(it) },
                 operatorName = op
             )
         } catch (_: Exception) {

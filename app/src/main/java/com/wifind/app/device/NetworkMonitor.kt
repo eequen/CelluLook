@@ -15,22 +15,25 @@ import kotlinx.coroutines.flow.callbackFlow
  */
 class NetworkMonitor(private val context: Context) {
 
+    /** One-shot read of the active transport (speed-test pre-check, step 6). */
+    fun currentTransport(): Transport {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.activeNetwork ?: return Transport.OFFLINE
+        val caps = cm.getNetworkCapabilities(net) ?: return Transport.UNKNOWN
+        return when {
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WIFI
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.CELLULAR
+            else -> Transport.UNKNOWN
+        }
+    }
+
     fun transportFlow(): Flow<Transport> = callbackFlow {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        fun current(): Transport {
-            val net = cm.activeNetwork ?: return Transport.OFFLINE
-            val caps = cm.getNetworkCapabilities(net) ?: return Transport.UNKNOWN
-            return when {
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Transport.WIFI
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Transport.CELLULAR
-                else -> Transport.UNKNOWN
-            }
-        }
-        trySend(current())
+        trySend(currentTransport())
         val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { trySend(current()) }
-            override fun onLost(network: Network) { trySend(current()) }
-            override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) { trySend(current()) }
+            override fun onAvailable(network: Network) { trySend(currentTransport()) }
+            override fun onLost(network: Network) { trySend(currentTransport()) }
+            override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) { trySend(currentTransport()) }
         }
         cm.registerDefaultNetworkCallback(cb)
         awaitClose { cm.unregisterNetworkCallback(cb) }
