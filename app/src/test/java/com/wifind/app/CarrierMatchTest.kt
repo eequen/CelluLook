@@ -25,8 +25,18 @@ class CarrierMatchTest {
     }
 
     @Test
-    fun unknownOrBlankOperator_staysUnknown() {
-        assertEquals(Carrier.UNKNOWN, CarrierMatch.fromOperatorName(null))
+    fun numericMccMncCodes_mapToCampusCarriers() {
+        // Some phones report the MCC/MNC instead of the name ("51566" = DITO).
+        assertEquals(Carrier.DITO, CarrierMatch.fromOperatorName("51566"))
+        assertEquals(Carrier.SMART, CarrierMatch.fromOperatorName("51503"))
+        assertEquals(Carrier.SMART, CarrierMatch.fromOperatorName("51505"))
+        assertEquals(Carrier.GLOBE, CarrierMatch.fromOperatorName("51502"))
+        assertEquals(Carrier.GLOBE, CarrierMatch.fromOperatorName("51501"))
+        assertEquals(Carrier.UNKNOWN, CarrierMatch.fromOperatorName("51599"))
+    }
+
+    @Test
+    fun unknownOrBlankOperator_staysUnknown() {        assertEquals(Carrier.UNKNOWN, CarrierMatch.fromOperatorName(null))
         assertEquals(Carrier.UNKNOWN, CarrierMatch.fromOperatorName("   "))
         assertEquals(Carrier.UNKNOWN, CarrierMatch.fromOperatorName("Nowhere Mobile"))
     }

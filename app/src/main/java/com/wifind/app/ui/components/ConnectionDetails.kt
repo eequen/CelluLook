@@ -15,11 +15,13 @@ import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Transport
 import com.wifind.app.device.CellularReader
+import com.wifind.app.device.CellularSnapshot
 import com.wifind.app.device.DeviceDetails
 import com.wifind.app.device.ManualNetworkInput
 import com.wifind.app.device.WifiReader
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
+import com.wifind.app.util.CarrierMatch
 import com.wifind.app.util.ConnectionFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,9 +67,7 @@ fun carrierTypeParts(details: DeviceDetails?, manual: ManualNetworkInput): List<
     val cellular = details?.cellular
     return listOf(
         ConnectionFormat.carrierLine(
-            deviceName = cellular?.carrier
-                ?.let { ConnectionFormat.carrierRes(it) }
-                ?.let { res -> stringResource(res) },
+            deviceName = deviceCarrierName(cellular),
             cellular = cellular,
             manual = manual,
         ),
@@ -76,6 +76,20 @@ fun carrierTypeParts(details: DeviceDetails?, manual: ManualNetworkInput): List<
             manual = manual,
         ),
     )
+}
+
+/**
+ * Localized carrier name as reported by the phone: the resolved enum first,
+ * then the raw operator string (which can be a numeric MCC/MNC such as
+ * "51566" for DITO on some builds).
+ */
+@Composable
+private fun deviceCarrierName(cellular: CellularSnapshot?): String? {
+    val carrier = cellular?.let {
+        if (it.carrier != Carrier.UNKNOWN) it.carrier else CarrierMatch.fromOperatorName(it.operatorName)
+    } ?: return null
+    if (carrier == Carrier.UNKNOWN) return null
+    return ConnectionFormat.carrierRes(carrier)?.let { stringResource(it) }
 }
 
 /**
@@ -129,9 +143,7 @@ fun MetricRow(label: String, value: String, modifier: Modifier = Modifier) {
 @Composable
 fun manualCarrierPrefill(details: DeviceDetails?, manual: ManualNetworkInput): String {
     val cellular = details?.cellular
-    val deviceName = cellular?.carrier
-        ?.let { ConnectionFormat.carrierRes(it) }
-        ?.let { res -> stringResource(res) }
+    val deviceName = deviceCarrierName(cellular)
     return ConnectionFormat.carrierLine(deviceName, cellular, manual).orEmpty()
 }
 

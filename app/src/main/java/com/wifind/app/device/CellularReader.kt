@@ -63,15 +63,19 @@ class CellularReader(private val context: Context) {
 
     /**
      * Operator name, most specific source first: the data subscription, the
-     * plain getter, then the SIM's own name (some phones leave the network
-     * name blank but still know the SIM, e.g. Realme with DITO).
+     * plain getter, then the SIM's own name. A numeric MCC/MNC (e.g. "51566"
+     * for DITO on some Realme builds) is kept only when nothing readable
+     * exists, and [CarrierMatch] still maps it (§7 fallback chain).
      */
-    private fun operatorName(tm: TelephonyManager, dataSub: TelephonyManager?): String? =
-        listOf(
+    private fun operatorName(tm: TelephonyManager, dataSub: TelephonyManager?): String? {
+        val candidates = listOf(
             runCatching { dataSub?.networkOperatorName }.getOrNull(),
             runCatching { tm.networkOperatorName }.getOrNull(),
             runCatching { tm.simOperatorName }.getOrNull(),
-        ).firstOrNull { !it.isNullOrBlank() }?.trim()
+        ).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
+        return candidates.firstOrNull { candidate -> candidate.any(Char::isLetter) }
+            ?: candidates.firstOrNull()
+    }
 
     /** Data network type, preferring the data subscription (§7). */
     @Suppress("MissingPermission") // Each call is wrapped in runCatching (see read()).

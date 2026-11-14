@@ -16,10 +16,20 @@ import java.util.Locale
  */
 object CarrierMatch {
 
+    /** PH MCC/MNC codes some phones report instead of the operator name. */
+    private val mccMnc: Map<String, Carrier> = mapOf(
+        "51501" to Carrier.GLOBE, // Islacom (Globe group)
+        "51502" to Carrier.GLOBE, // Globe Telecom
+        "51503" to Carrier.SMART, // Smart Communications
+        "51505" to Carrier.SMART, // Sun Cellular (now under Smart)
+        "51566" to Carrier.DITO, // DITO Telecommunity
+    )
+
     /** Campus carrier for an operator string; [Carrier.UNKNOWN] when it names none. */
     fun fromOperatorName(operatorName: String?): Carrier {
         val name = operatorName?.trim()?.lowercase(Locale.US).orEmpty()
         if (name.isEmpty()) return Carrier.UNKNOWN
+        mccMnc[name]?.let { return it }
         return when {
             "globe" in name || name == "tm" -> Carrier.GLOBE
             "smart" in name || "tnt" in name || "sun" in name -> Carrier.SMART
