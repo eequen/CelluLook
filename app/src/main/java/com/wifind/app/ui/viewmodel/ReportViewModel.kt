@@ -2,7 +2,6 @@ package com.wifind.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.ConnectivityReport
 import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
@@ -13,6 +12,7 @@ import com.wifind.app.data.repository.ReportSubmitter
 import com.wifind.app.device.DeviceDetails
 import com.wifind.app.device.ConnectionTester
 import com.wifind.app.device.ManualNetworkInput
+import com.wifind.app.util.CarrierMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,11 +90,7 @@ class ReportViewModel(
         val networkInput = connection.manual.value
         val cellular = details?.cellular
         val speedResult = (speed as? SpeedUiState.Done)?.result
-        val carrier = when {
-            transport == Transport.WIFI -> Carrier.WIFI
-            cellular?.carrier != null && cellular.carrier != Carrier.UNKNOWN -> cellular.carrier
-            else -> networkInput.carrier.toCarrier()
-        }
+        val carrier = CarrierMatch.forReport(transport, cellular, networkInput.carrier)
         val networkGen = when {
             transport == Transport.WIFI -> NetworkGen.WIFI
             cellular?.networkGen != null && cellular.networkGen != NetworkGen.UNKNOWN -> cellular.networkGen
@@ -144,13 +140,6 @@ class ReportViewModel(
         _form.value = Form()
         _submission.value = ReportSubmissionState.Idle
         connection.resetSpeed()
-    }
-
-    private fun String?.toCarrier(): Carrier = when (this?.trim()?.lowercase()) {
-        "globe", "tm" -> Carrier.GLOBE
-        "smart", "tnt", "sun" -> Carrier.SMART
-        "dito" -> Carrier.DITO
-        else -> Carrier.UNKNOWN
     }
 
     private fun String?.toNetworkGen(): NetworkGen = when (this?.trim()?.lowercase()) {

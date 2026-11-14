@@ -97,6 +97,20 @@ fun ReportRateScreen(
     val details = rememberDeviceDetails(AppGraph.wifiReader, AppGraph.cellularReader, transport)
     var showManual by rememberSaveable { mutableStateOf(false) }
 
+    // §7 manual fallback: when the phone cannot report the carrier (some
+    // dual-SIM/operator combinations), open the dialog once so the report is
+    // not saved with an unknown carrier that Compare can never show.
+    var manualPrompted by rememberSaveable { mutableStateOf(false) }
+    val manualNeeded = transport == Transport.CELLULAR &&
+        details?.cellular?.let(ConnectionFormat::needsManualCellularInput) == true &&
+        ConnectionFormat.manualText(manual.carrier) == null
+    LaunchedEffect(manualNeeded) {
+        if (manualNeeded && !manualPrompted) {
+            manualPrompted = true
+            showManual = true
+        }
+    }
+
     LaunchedEffect(submission) {
         if (submission is ReportSubmissionState.Saved || submission is ReportSubmissionState.Queued) {
             onNext()

@@ -3,9 +3,11 @@ package com.wifind.app.device
 import android.content.Context
 import android.os.Build
 import android.telephony.SignalStrength
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.NetworkGen
+import com.wifind.app.util.CarrierMatch
 
 /** Day 2: carrier + network type + signal via TelephonyManager (Spec §7). */
 data class CellularSnapshot(
@@ -24,8 +26,9 @@ class CellularReader(private val context: Context) {
             // Each permission-sensitive read degrades on its own: without
             // READ_PHONE_STATE the carrier still shows and the rest falls
             // back to manual input (UI_SPEC §7).
-            val op = runCatching { tm.networkOperatorName?.ifBlank { null } }.getOrNull()
-            val type = runCatching { tm.dataNetworkType }.getOrNull()
+            val dataSub = dataSubscription(tm)
+            val op = operatorName(tm, dataSub)
+            val type = networkType(tm, dataSub)
             // SignalStrength normally arrives via a telephony callback; fall
             // back to the direct read so the card can show dBm. The call needs
             // API 28 and only yields dBm on 29+, so skip it below that.
@@ -35,7 +38,7 @@ class CellularReader(private val context: Context) {
                 null
             }
             CellularSnapshot(
-                carrier = matchCarrier(op),
+                carrier = CarrierMatch.fromOperatorName(op),
                 networkGen = type?.let { genOf(it) } ?: NetworkGen.UNKNOWN,
                 dbm = strength?.let { extractDbm(it) },
                 operatorName = op
@@ -45,15 +48,38 @@ class CellularReader(private val context: Context) {
         }
     }
 
-    private fun matchCarrier(operatorName: String?): Carrier {
-        val n = operatorName?.lowercase().orEmpty()
-        return when {
-            "globe" in n || "tm" == n -> Carrier.GLOBE
-            "smart" in n || "tnt" in n || "sun" in n -> Carrier.SMART
-            "dito" in n -> Carrier.DITO
-            else -> Carrier.UNKNOWN
-        }
+    /**
+     * TelephonyManager bound to the subscription that currently carries data.
+     * On dual-SIM phones the no-argument getters can be blank or describe the
+     * other SIM, so the data subscription is read first (§7 fallback chain).
+     */
+    private fun dataSubscription(tm: TelephonyManager): TelephonyManager? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val subId = runCatching { SubscriptionManager.getDefaultDataSubscriptionId() }
+            .getOrDefault(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        if (subId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) return null
+        return runCatching { tm.createForSubscriptionId(subId) }.getOrNull()
     }
+
+    /**
+     * Operator name, most specific source first: the data subscription, the
+     * plain getter, then the SIM's own name (some phones leave the network
+     * name blank but still know the SIM, e.g. Realme with DITO).
+     */
+    private fun operatorName(tm: TelephonyManager, dataSub: TelephonyManager?): String? =
+        listOf(
+            runCatching { dataSub?.networkOperatorName }.getOrNull(),
+            runCatching { tm.networkOperatorName }.getOrNull(),
+            runCatching { tm.simOperatorName }.getOrNull(),
+        ).firstOrNull { !it.isNullOrBlank() }?.trim()
+
+    /** Data network type, preferring the data subscription (§7). */
+    @Suppress("MissingPermission") // Each call is wrapped in runCatching (see read()).
+    private fun networkType(tm: TelephonyManager, dataSub: TelephonyManager?): Int? =
+        runCatching {
+            val fromDataSub = dataSub?.dataNetworkType ?: TelephonyManager.NETWORK_TYPE_UNKNOWN
+            if (fromDataSub != TelephonyManager.NETWORK_TYPE_UNKNOWN) fromDataSub else tm.dataNetworkType
+        }.getOrNull()
 
     private fun genOf(type: Int): NetworkGen = when (type) {
         TelephonyManager.NETWORK_TYPE_GPRS,
