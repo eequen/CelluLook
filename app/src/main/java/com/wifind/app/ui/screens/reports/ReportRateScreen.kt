@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,6 +69,7 @@ import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.ui.viewmodel.ReportViewModel
+import com.wifind.app.ui.viewmodel.ReportViewModel.ReportSubmissionState
 import com.wifind.app.ui.viewmodel.SpeedUiState
 import com.wifind.app.util.ConnectionFormat
 
@@ -77,7 +79,7 @@ import com.wifind.app.util.ConnectionFormat
  * per purpose with its helper line, and the optional 0/200 notes field, all
  * from the mockup's rate concept (page 7). Pushed inside the flow, so it
  * shows its own back header and no shell; back returns one step (§6).
- * Step 7 wires Next to `submit()`.
+ * Next submits the report and advances only after it is saved or queued.
  */
 @Composable
 fun ReportRateScreen(
@@ -89,10 +91,17 @@ fun ReportRateScreen(
     val form by vm.form.collectAsStateWithLifecycle()
     val speed by vm.speed.collectAsStateWithLifecycle()
     val manual by vm.manual.collectAsStateWithLifecycle()
+    val submission by vm.submission.collectAsStateWithLifecycle()
     val transport by AppGraph.networkMonitor.transportFlow()
         .collectAsStateWithLifecycle(initialValue = Transport.UNKNOWN)
     val details = rememberDeviceDetails(AppGraph.wifiReader, AppGraph.cellularReader, transport)
     var showManual by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(submission) {
+        if (submission is ReportSubmissionState.Saved || submission is ReportSubmissionState.Queued) {
+            onNext()
+        }
+    }
 
     if (showManual) {
         ManualNetworkDialog(
@@ -183,9 +192,21 @@ fun ReportRateScreen(
             Spacer(Modifier.height(16.dp))
         }
 
+        if (submission is ReportSubmissionState.Error) {
+            Text(
+                text = (submission as ReportSubmissionState.Error).message,
+                style = WiFindType.cardSubtitle,
+                color = WiFindPalette.ratingFair,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = WiFindDimens.screenHPadding, vertical = 8.dp),
+            )
+        }
         PrimaryButton(
-            text = stringResource(R.string.next),
-            onClick = onNext,
+            text = stringResource(
+                if (submission == ReportSubmissionState.Submitting) R.string.report_submitting
+                else R.string.next,
+            ),
+            onClick = { vm.submit(details, transport, speed) },
+            enabled = submission != ReportSubmissionState.Submitting,
             modifier = Modifier.padding(horizontal = WiFindDimens.buttonHInset),
         )
         Spacer(Modifier.height(16.dp))

@@ -27,13 +27,13 @@ import com.wifind.app.ui.theme.WiFindType
 /**
  * Reports step 4 (UI_SPEC §9.5, not designed — built minimally): green check,
  * a short success message, and a button back to Home that clears the flow.
- * Full-screen (no shell); the "queued" offline wording arrives with step 7,
- * which also wires the actual submission — this screen is reached from the
- * rate step's Next regardless (§10 build order lists confirm in step 5).
+ * Full-screen (no shell); this screen is reached only after the report is
+ * saved remotely or queued for offline sync.
  */
 @Composable
 fun ReportConfirmScreen(
     onHome: () -> Unit,
+    queued: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -59,7 +59,7 @@ fun ReportConfirmScreen(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.confirm_body),
+            text = stringResource(if (queued) R.string.confirm_queued else R.string.confirm_body),
             style = WiFindType.bodyText,
             color = WiFindPalette.ink.copy(alpha = 0.65f),
             textAlign = TextAlign.Center,

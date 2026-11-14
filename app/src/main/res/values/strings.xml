@@ -142,7 +142,9 @@
     <string name="rate_run_test">Run speed test</string>
     <string name="confirm_title">Thanks for your report!</string>
     <string name="confirm_body">Your experience helps other students find the best spots for their needs.</string>
+    <string name="confirm_queued">Your report is saved on this device and will upload when you’re back online.</string>
     <string name="confirm_home">Back to Home</string>
+    <string name="report_submitting">Submitting…</string>
 
     <!-- States (UI_SPEC §7) -->
     <string name="error_load">Couldn\'t load spots.</string>

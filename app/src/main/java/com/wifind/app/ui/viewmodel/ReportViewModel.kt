@@ -2,13 +2,23 @@ package com.wifind.app.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Carrier
+import com.wifind.app.data.model.ConnectivityReport
+import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
+import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.ReportRepository
+import com.wifind.app.data.repository.ReportSubmitter
+import com.wifind.app.device.DeviceDetails
 import com.wifind.app.device.ConnectionTester
 import com.wifind.app.device.ManualNetworkInput
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Reports flow state (UI_SPEC §5.4–5.6): the chosen spot and the purpose
@@ -17,12 +27,12 @@ import kotlinx.coroutines.flow.update
  * graph entry in NavGraph, so the state survives step transitions and back
  * navigation but not a finished report.
  *
- * Step 6 adds the speed test and the manual carrier/network-type fallback
- * the rate-step snapshot uses (§7); step 7 adds `submit()`.
+ * Owns the form and submits the report from the rate step.
  */
 class ReportViewModel(
     tester: ConnectionTester,
     manualInput: MutableStateFlow<ManualNetworkInput>,
+    private val reportRepository: ReportSubmitter,
 ) : ViewModel() {
 
     /** Everything the flow collects before a report can be built. */
@@ -41,6 +51,9 @@ class ReportViewModel(
     private val connection = ConnectionInputState(tester, manualInput)
     val speed: StateFlow<SpeedUiState> get() = connection.speed
     val manual: StateFlow<ManualNetworkInput> get() = connection.manual
+
+    private val _submission = MutableStateFlow<ReportSubmissionState>(ReportSubmissionState.Idle)
+    val submission: StateFlow<ReportSubmissionState> = _submission.asStateFlow()
 
     /** Runs the optional speed test from the rate step (§5.11 flow). */
     fun runSpeedTest() = connection.runSpeedTest(viewModelScope)
@@ -65,14 +78,99 @@ class ReportViewModel(
         _form.update { it.copy(details = text.take(MAX_DETAILS)) }
     }
 
+    fun submit(details: DeviceDetails?, transport: Transport, speed: SpeedUiState) {
+        if (_submission.value == ReportSubmissionState.Submitting) return
+        val current = _form.value
+        val spot = current.selectedSpot
+        if (spot == null) {
+            _submission.value = ReportSubmissionState.Error("Select a campus location before submitting.")
+            return
+        }
+
+        val networkInput = connection.manual.value
+        val cellular = details?.cellular
+        val speedResult = (speed as? SpeedUiState.Done)?.result
+        val carrier = when {
+            transport == Transport.WIFI -> Carrier.WIFI
+            cellular?.carrier != null && cellular.carrier != Carrier.UNKNOWN -> cellular.carrier
+            else -> networkInput.carrier.toCarrier()
+        }
+        val networkGen = when {
+            transport == Transport.WIFI -> NetworkGen.WIFI
+            cellular?.networkGen != null && cellular.networkGen != NetworkGen.UNKNOWN -> cellular.networkGen
+            else -> networkInput.networkType.toNetworkGen()
+        }
+        val report = ConnectivityReport(
+            spotId = spot.id,
+            wifiSsid = details?.wifi?.ssid,
+            wifiBssid = details?.wifi?.bssid,
+            wifiRssiDbm = details?.wifi?.rssiDbm,
+            carrier = carrier,
+            networkGen = networkGen,
+            cellDbm = cellular?.dbm,
+            transport = transport,
+            downloadMbps = speedResult?.downloadMbps,
+            latencyMs = speedResult?.latencyMs,
+            ratingVideo = current.ratings[Purpose.VIDEO_CLASS] ?: 0,
+            ratingUpload = current.ratings[Purpose.UPLOADING] ?: 0,
+            ratingDownload = current.ratings[Purpose.DOWNLOADING] ?: 0,
+            ratingReading = current.ratings[Purpose.READING] ?: 0,
+            comment = current.details,
+        )
+
+        viewModelScope.launch {
+            _submission.value = ReportSubmissionState.Submitting
+            try {
+                val result = reportRepository.submit(
+                    report = report,
+                    isOnline = transport != Transport.OFFLINE,
+                )
+                _submission.value = when (result) {
+                    ReportRepository.SubmissionResult.Saved -> ReportSubmissionState.Saved
+                    ReportRepository.SubmissionResult.Queued -> ReportSubmissionState.Queued
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _submission.value = ReportSubmissionState.Error(
+                    exception.message ?: "Couldn't submit your report. Please try again.",
+                )
+            }
+        }
+    }
+
     /** Clears everything so the next report starts fresh (confirm -> Home). */
     fun reset() {
         _form.value = Form()
+        _submission.value = ReportSubmissionState.Idle
         connection.resetSpeed()
+    }
+
+    private fun String?.toCarrier(): Carrier = when (this?.trim()?.lowercase()) {
+        "globe", "tm" -> Carrier.GLOBE
+        "smart", "tnt", "sun" -> Carrier.SMART
+        "dito" -> Carrier.DITO
+        else -> Carrier.UNKNOWN
+    }
+
+    private fun String?.toNetworkGen(): NetworkGen = when (this?.trim()?.lowercase()) {
+        "2g", "gsm", "edge" -> NetworkGen.G2
+        "3g", "h+", "hspa" -> NetworkGen.G3
+        "4g", "lte" -> NetworkGen.G4
+        "5g", "nr" -> NetworkGen.G5
+        else -> NetworkGen.UNKNOWN
     }
 
     companion object {
         /** "0/200" cap shown under the details field (mockup page 7). */
         const val MAX_DETAILS = 200
+    }
+
+    sealed interface ReportSubmissionState {
+        data object Idle : ReportSubmissionState
+        data object Submitting : ReportSubmissionState
+        data object Saved : ReportSubmissionState
+        data object Queued : ReportSubmissionState
+        data class Error(val message: String) : ReportSubmissionState
     }
 }

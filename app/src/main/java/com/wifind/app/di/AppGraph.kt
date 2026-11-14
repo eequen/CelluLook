@@ -2,7 +2,10 @@ package com.wifind.app.di
 
 import android.content.Context
 import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
+import androidx.room.Room
+import com.wifind.app.data.local.WiFindDatabase
 import com.wifind.app.data.model.Spot
 import com.wifind.app.device.CellularReader
 import com.wifind.app.device.ConnectionTester
@@ -11,8 +14,10 @@ import com.wifind.app.device.NetworkMonitor
 import com.wifind.app.device.SpeedTestRunner
 import com.wifind.app.device.WifiReader
 import com.wifind.app.data.remote.FirestoreDataSource
+import com.wifind.app.data.remote.AuthDataSource
 import com.wifind.app.data.repository.FirestoreReportFeedRepository
 import com.wifind.app.data.repository.FakeSpotRepository
+import com.wifind.app.data.repository.ReportRepository
 import com.wifind.app.data.repository.ReportFeedRepository
 import com.wifind.app.data.repository.SpotRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +42,19 @@ object AppGraph {
 
     val reportFeedRepository: ReportFeedRepository =
         FirestoreReportFeedRepository(FirestoreDataSource(Firebase.firestore))
+
+    private val database: WiFindDatabase by lazy {
+        Room.databaseBuilder(appContext, WiFindDatabase::class.java, "wifind.db").build()
+    }
+
+    val reportRepository: ReportRepository by lazy {
+        ReportRepository(
+            context = appContext,
+            firestore = FirestoreDataSource(Firebase.firestore),
+            auth = AuthDataSource(Firebase.auth),
+            queue = database.queuedReportDao(),
+        )
+    }
 
     // --- Real device data (step 6, UI_SPEC §5.1, §7) ---
 

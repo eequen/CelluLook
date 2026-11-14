@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -124,7 +125,9 @@ fun WiFindNavGraph() {
                 }
                 composable(Routes.REPORTS_CONFIRM) { entry ->
                     val flowVm = reportsFlowViewModel(entry, nav)
+                    val submission by flowVm.submission.collectAsStateWithLifecycle()
                     ReportConfirmScreen(
+                        queued = submission == ReportViewModel.ReportSubmissionState.Queued,
                         onHome = {
                             flowVm.reset()
                             nav.navigate(Routes.HOME) {
@@ -178,6 +181,7 @@ private fun reportsFlowViewModel(entry: NavBackStackEntry, nav: NavHostControlle
             ReportViewModel(
                 tester = AppGraph.connectionTester,
                 manualInput = AppGraph.manualNetworkInput,
+                reportRepository = AppGraph.reportRepository,
             )
         },
     )

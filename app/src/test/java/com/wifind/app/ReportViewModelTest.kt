@@ -3,6 +3,8 @@ package com.wifind.app.ui.viewmodel
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
 import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.ReportRepository
+import com.wifind.app.data.repository.ReportSubmitter
 import com.wifind.app.device.ConnectionTester
 import com.wifind.app.device.ManualNetworkInput
 import com.wifind.app.device.SpeedResult
@@ -22,6 +24,12 @@ class ReportViewModelTest {
             test = { SpeedResult(downloadMbps = 24.8, latencyMs = 84) },
         ),
         manualInput = manualInput,
+        reportRepository = object : ReportSubmitter {
+            override suspend fun submit(
+                report: com.wifind.app.data.model.ConnectivityReport,
+                isOnline: Boolean,
+            ) = ReportRepository.SubmissionResult.Saved
+        },
     )
 
     @Test

@@ -1,10 +1,17 @@
 package com.wifind.app.data.repository
 
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.wifind.app.data.local.QueuedReportDao
 import com.wifind.app.data.local.QueuedReportEntity
 import com.wifind.app.data.model.ConnectivityReport
 import com.wifind.app.data.remote.AuthDataSource
 import com.wifind.app.data.remote.FirestoreDataSource
+import com.wifind.app.data.worker.SyncReportsWorker
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,40 +21,59 @@ import java.util.UUID
  * Day 3 + Day 6: save to Firestore when online, else enqueue in Room.
  * WorkManager ([SyncReportsWorker]) drains the queue when back online.
  */
+interface ReportSubmitter {
+    suspend fun submit(report: ConnectivityReport, isOnline: Boolean): ReportRepository.SubmissionResult
+}
+
 class ReportRepository(
+    context: Context,
     private val firestore: FirestoreDataSource,
     private val auth: AuthDataSource,
     private val queue: QueuedReportDao,
     private val io: CoroutineDispatcher = Dispatchers.IO
-) {
-    suspend fun submit(report: ConnectivityReport, isOnline: Boolean): String =
+) : ReportSubmitter {
+    private val appContext = context.applicationContext
+
+    override suspend fun submit(report: ConnectivityReport, isOnline: Boolean): SubmissionResult =
         withContext(io) {
-            val uid = try { auth.ensureSignedIn() } catch (_: Exception) { "" }
-            val withUid = report.copy(uid = uid)
             if (isOnline) {
-                try {
-                    return@withContext firestore.saveReport(withUid)
-                } catch (_: Exception) {
-                    // fall through to queue
-                }
+                val uid = auth.ensureSignedIn()
+                check(uid.isNotBlank()) { "Anonymous authentication returned an empty user ID." }
+                val withUid = report.copy(uid = uid)
+                firestore.saveReport(withUid)
+                return@withContext SubmissionResult.Saved
             }
+
             val localId = UUID.randomUUID().toString()
-            // Minimal JSON encoding without extra plugin: manual fields.
-            val json = buildString {
-                append("{\"spotId\":\"${withUid.spotId}\",")
-                append("\"carrier\":\"${withUid.carrier}\",")
-                append("\"createdEpochMs\":${withUid.createdEpochMs}}")
-            }
+            val queuedReport = report.copy(id = localId)
             queue.upsert(
                 QueuedReportEntity(
                     localId = localId,
-                    spotId = withUid.spotId,
-                    payloadJson = json,
-                    createdEpochMs = withUid.createdEpochMs
+                    spotId = queuedReport.spotId,
+                    payloadJson = ReportJsonCodec.encode(queuedReport),
+                    createdEpochMs = queuedReport.createdEpochMs
                 )
             )
-            // Full object kept in memory path; queue row is the retry marker.
-            // Worker re-reads via pendingReports() in full implementation.
-            localId
+            enqueueSync()
+            SubmissionResult.Queued
         }
+
+    private fun enqueueSync() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val request = OneTimeWorkRequestBuilder<SyncReportsWorker>()
+            .setConstraints(constraints)
+            .build()
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            SyncReportsWorker.WORK_NAME,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request,
+        )
+    }
+
+    enum class SubmissionResult {
+        Saved,
+        Queued,
+    }
 }
