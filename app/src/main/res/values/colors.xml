@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Map pin on the Spots map (mockup red teardrop). -->
+    <color name="map_pin">#D32F2F</color>
+</resources>

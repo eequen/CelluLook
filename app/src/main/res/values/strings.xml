@@ -53,10 +53,15 @@
 
     <!-- Runtime permission request (AGENTS.md: explain before the system prompt) -->
     <string name="perm_title">Read your connection details</string>
-    <string name="perm_body">Location access shows the Wi-Fi network name. Phone access shows your carrier and signal strength. You can still use WiFind without them.</string>
+    <string name="perm_body">Location access shows the Wi-Fi network name and your position on the campus map. Phone access shows your carrier and signal strength. You can still use WiFind without them.</string>
     <string name="perm_continue">Continue</string>
     <string name="perm_not_now">Not now</string>
     <string name="perm_grant">Grant access</string>
+
+    <!-- Campus map (step 8; mockup "WiFind ui ux (1)" pages 3–6) -->
+    <string name="map_zoom_in">Zoom in</string>
+    <string name="map_zoom_out">Zoom out</string>
+    <string name="map_my_location">My location</string>
 
     <!-- Connection test results sheet (UI_SPEC §9.2) -->
     <string name="test_results_title">Connection test results</string>
@@ -122,6 +127,8 @@
     <string name="reports_subtitle">Share your connection experience as other students can find the best spots for their needs.</string>
     <string name="report_coming_soon">Coming soon</string>
     <string name="select_location_title">Select Location</string>
+    <!-- Step 8: nearest spot preselected from the GPS fix (AGENTS.md 2026-11-18). -->
+    <string name="location_gps_preselected">Preselected from your GPS location. Tap the card to choose another spot.</string>
     <string name="rate_title">Rate Connection Quality</string>
     <string name="rate_heading">Rate your experience for each task</string>
     <string name="rate_label_video">Video Class</string>

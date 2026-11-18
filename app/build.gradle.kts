@@ -66,6 +66,9 @@ dependencies {
     // Network test
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
+    // Campus map (step 8, approved 2026-11-18): osmdroid / OpenStreetMap tiles
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
     // Firebase BOM
     implementation(platform("com.google.firebase:firebase-bom:33.3.0"))
     implementation("com.google.firebase:firebase-firestore-ktx")

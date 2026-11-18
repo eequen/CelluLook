@@ -5,10 +5,13 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.firestore
 import androidx.room.Room
+import com.wifind.app.data.local.CampusGeo
+import com.wifind.app.data.local.CampusGeoParser
 import com.wifind.app.data.local.WiFindDatabase
 import com.wifind.app.data.model.Spot
 import com.wifind.app.device.CellularReader
 import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.LocationReader
 import com.wifind.app.device.ManualNetworkInput
 import com.wifind.app.device.NetworkMonitor
 import com.wifind.app.device.SpeedTestRunner
@@ -82,4 +85,16 @@ object AppGraph {
      * report flow's first screen, then cleared so it applies only once.
      */
     val pendingReportSpot = MutableStateFlow<Spot?>(null)
+
+    // --- Campus map + GPS matching (step 8, AGENTS.md approved 2026-11-18) ---
+
+    /** Campus boundary for the Spots map (asset: OSM polygon until the team's KML lands). */
+    val campusGeo: CampusGeo by lazy {
+        appContext.assets.open("campus/alangilan.json").bufferedReader().use {
+            CampusGeoParser.parse(it.readText())
+        }
+    }
+
+    /** GPS fix for spot matching; null (denied/no fix) falls back to manual selection. */
+    val locationReader: LocationReader by lazy { LocationReader(appContext) }
 }
