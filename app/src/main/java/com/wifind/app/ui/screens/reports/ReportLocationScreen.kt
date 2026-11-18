@@ -12,7 +12,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,6 +37,7 @@ import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.ui.viewmodel.ReportViewModel
 import com.wifind.app.ui.viewmodel.SpotsUiState
 import com.wifind.app.ui.viewmodel.SpotsViewModel
+import com.wifind.app.util.SpotLocator
 
 /**
  * Reports step 2 (UI_SPEC §5.5): "Select Location" — search, purpose chips,
@@ -42,6 +47,11 @@ import com.wifind.app.ui.viewmodel.SpotsViewModel
  * change it. Next stays disabled until a spot is chosen. The list/search/chips
  * state lives in [SpotsViewModel] (own instance, scoped to this step); the
  * selection lives in the flow-scoped [ReportViewModel].
+ *
+ * Step 8 (AGENTS.md 2026-11-18): GPS-based spot matching preselects the
+ * nearest spot from the last location fix — at most once per entry, never
+ * overriding a manual choice, and silent when permission is denied or no fix
+ * exists (GPS is unreliable indoors, so the card stays one tap from a change).
  */
 @Composable
 fun ReportLocationScreen(
@@ -56,6 +66,16 @@ fun ReportLocationScreen(
     val state by listVm.uiState.collectAsStateWithLifecycle()
     val query by listVm.query.collectAsStateWithLifecycle()
     val filter by listVm.filter.collectAsStateWithLifecycle()
+
+    var gpsSpotId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state, selected) {
+        if (selected != null || gpsSpotId != null) return@LaunchedEffect
+        val spots = (state as? SpotsUiState.Success)?.spots ?: return@LaunchedEffect
+        val position = AppGraph.locationReader.lastKnown() ?: return@LaunchedEffect
+        val nearest = SpotLocator.nearestSpot(spots, position) ?: return@LaunchedEffect
+        gpsSpotId = nearest.id
+        vm.selectSpot(nearest)
+    }
 
     Column(modifier.fillMaxSize()) {
         if (selected == null) {
@@ -118,6 +138,15 @@ fun ReportLocationScreen(
                 onClick = { vm.selectSpot(null) },
                 modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
             )
+            if (gpsSpotId == selected.id) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.location_gps_preselected),
+                    style = WiFindType.cardSubtitle,
+                    color = WiFindPalette.ink.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
+                )
+            }
             Spacer(Modifier.weight(1f))
         }
         PrimaryButton(
