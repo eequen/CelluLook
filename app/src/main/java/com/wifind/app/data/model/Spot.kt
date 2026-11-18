@@ -3,8 +3,10 @@ package com.wifind.app.data.model
 import com.google.firebase.firestore.DocumentId
 
 /**
- * Predefined campus spot. GPS is unreliable indoors, so spots are a fixed
- * list identified by id + Wi-Fi AP identifiers (Spec §4 Limitations).
+ * Predefined campus spot. GPS-based spot matching (AGENTS.md, approved
+ * 2026-11-18) suggests the nearest spot by its [lat]/[lon]; the Wi-Fi AP
+ * identifiers stay on the record as supplementary data, and the report flow
+ * always allows picking the spot by hand (GPS is unreliable indoors).
  */
 data class Spot(
     @DocumentId val id: String = "",
@@ -14,6 +16,12 @@ data class Spot(
     val notes: String = "",
     /** Known AP BSSIDs for this spot, used to suggest/confirm location. */
     val knownBssids: List<String> = emptyList(),
+    /**
+     * Campus map position in degrees; null until the team's KML supplies it.
+     * Spots without coordinates are skipped by GPS matching and left un-pinned.
+     */
+    val lat: Double? = null,
+    val lon: Double? = null,
     // Aggregates (maintained from reports)
     val reportCount: Int = 0,
     val avgVideo: Double = 0.0,

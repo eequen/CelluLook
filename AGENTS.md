@@ -13,6 +13,7 @@ This is a course project (CS 312: Mobile Computing, BatStateU Alangilan) with a 
 - Language and tools: Kotlin, Android Studio
 - UI: Jetpack Compose
 - Device and network APIs: `WifiManager` (SSID, access point ID, signal strength), `TelephonyManager` and `SignalStrength` (carrier, network type, cellular signal), `ConnectivityManager` with `NetworkCallback` (online status, Wi-Fi/mobile data changes)
+- Campus map and location (approved 2026-11-18): osmdroid with OpenStreetMap tiles for the Spots map, `LocationManager` for the GPS position used by spot matching
 - Speed and latency test: OkHttp
 - Backend: Firebase Firestore (shared reports, offline persistence) and Firebase Anonymous Authentication
 - Background sync: WorkManager
@@ -40,7 +41,7 @@ Out of scope (Future Work, do not implement):
 ## Hard constraints
 
 - **Android only.**
-- **No GPS-based location.** Spots come from a predefined campus spot list matched with Wi-Fi access point identifiers, because GPS is unreliable indoors.
+- **GPS-based spot matching (approved 2026-11-18, replaces the old "no GPS" rule).** The campus map (osmdroid/OpenStreetMap tiles) shows the predefined spot list with the user's position, and the report flow preselects the nearest spot from GPS (campus polygon + nearest-spot within 150 m). GPS is unreliable indoors, so the preselected spot can always be changed by hand in the report flow, and a denied permission must degrade to manual selection without a crash. Wi-Fi access point identifiers stay on the spot record as supplementary data.
 - **Anonymous use.** Use Firebase Anonymous Authentication only.
 - **Test on physical devices.** Emulators cannot provide real signal data. Never ship fake or hard-coded signal values in app code. Use fakes only in unit tests.
 - **Manual input fallback** must exist when a device cannot provide signal or carrier details (some devices and dual-SIM phones report limited info).

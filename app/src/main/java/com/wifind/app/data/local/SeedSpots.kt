@@ -14,6 +14,11 @@ import com.wifind.app.data.model.Spot
  * The aggregates below are fake local data for build-order step 3 (§10) so
  * the screens can be developed before Firestore lands in step 7. Their values
  * reproduce the mockup's sample cards (4.5 / 4.2 / 3.8 / 3.5 / 3.2).
+ *
+ * Coordinates (step 8, GPS matching): taken from OpenStreetMap building
+ * footprints on the Alangilan campus. Library and Student Lounge have no
+ * OSM tag yet, so they carry provisional positions near their real building
+ * (`// TODO: replace with team KML coordinates`).
  */
 object SeedSpots {
     const val LIBRARY = "library"
@@ -28,6 +33,10 @@ object SeedSpots {
             name = "Library",
             building = "AEB",
             floor = "Floor 2",
+            // OSM: Albert Einstein Building footprint (the Library sits in AEB).
+            // TODO: replace with team KML coordinates.
+            lat = 13.7842262,
+            lon = 121.0749079,
             reportCount = 12,
             avgVideo = 4.4,
             avgUpload = 4.4,
@@ -41,6 +50,9 @@ object SeedSpots {
             name = "Computer Laboratory 2 (CICS)",
             building = "CICS",
             floor = "Floor 3",
+            // OSM: College of Information and Computing Sciences footprint.
+            lat = 13.7837176,
+            lon = 121.0740795,
             reportCount = 8,
             avgVideo = 4.5,
             avgUpload = 4.1,
@@ -54,6 +66,10 @@ object SeedSpots {
             name = "Student Lounge",
             building = "In front of CICS",
             floor = "",
+            // Provisional: ~25 m from the CICS footprint ("in front of CICS").
+            // TODO: replace with team KML coordinates.
+            lat = 13.7838676,
+            lon = 121.0742795,
             reportCount = 5,
             avgVideo = 3.6,
             avgUpload = 3.7,
@@ -67,6 +83,9 @@ object SeedSpots {
             name = "RGR Building",
             building = "",
             floor = "",
+            // OSM: Ralph G. Recto Type Building footprint.
+            lat = 13.7835105,
+            lon = 121.0743318,
             reportCount = 6,
             avgVideo = 3.4,
             avgUpload = 3.3,
@@ -80,6 +99,9 @@ object SeedSpots {
             name = "Albert Einstein Building",
             building = "",
             floor = "",
+            // OSM: Albert Einstein Building footprint.
+            lat = 13.7841062,
+            lon = 121.0749079,
             reportCount = 4,
             avgVideo = 3.1,
             avgUpload = 3.0,
