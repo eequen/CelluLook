@@ -1,6 +1,7 @@
 package com.wifind.app.ui.icons
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
@@ -114,4 +115,9 @@ object AppIcons {
 
     @Composable
     fun wifiOff(): Painter = rememberVectorPainter(Icons.Filled.WifiOff) // TODO: replace with team icon
+
+    // Shared controls (AGENTS_REDESIGN §4.5).
+
+    @Composable
+    fun back(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowBack) // TODO: replace with team icon
 }

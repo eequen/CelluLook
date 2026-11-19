@@ -3,42 +3,45 @@ package com.wifind.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Color tokens from UI_SPEC §3. Every color in the app comes from here —
- * screens never hard-code a hex value.
+ * Color tokens. Values sampled directly from the design PDF (AGENTS_REDESIGN
+ * §3: "sample exact values from the PDF") — screens never hard-code a hex.
  */
 object WiFindPalette {
-    /** Primary text and icons. */
-    val ink = Color(0xFF1B2540)
+    /** Primary text and icons (sampled #1B2538). */
+    val ink = Color(0xFF1B2538)
 
-    /** Primary buttons, logo tile, divider line above the nav bar. */
-    val navy = Color(0xFF0B3D82)
+    /** Primary buttons' gradient top, logo tile, divider line above the nav bar. */
+    val navy = Color(0xFF0B3A74)
 
-    /** Bottom of the navy vertical gradient. */
-    val navyDark = Color(0xFF12305F)
+    /** Bottom of the navy vertical gradient (sampled #113560). */
+    val navyDark = Color(0xFF113560)
 
     /** Screen background. */
     val surface = Color(0xFFFFFFFF)
 
-    /** Spot cards, dropdown, search field, table, info cards. */
-    val card = Color(0xFFEDEDED)
+    /** Spot cards, dropdown, search field, table, info cards (sampled #EEEEEE). */
+    val card = Color(0xFFEEEEEE)
 
     /** Card outlines (1 dp). */
     val cardBorder = Color(0xFF8A8A8A)
 
-    /** "Your Connection" card. */
-    val connectionCard = Color(0xFFBBC9DA)
+    /** "Your Connection" / results / spot-detail panel (sampled #B5C4D5). */
+    val connectionCard = Color(0xFFB5C4D5)
 
     /** Selected filter chip, selected radio card. */
     val selectedFill = Color(0xFF94A9C6)
 
-    /** Pill behind the selected nav item. */
-    val navSelected = Color(0xFFCBD5E1)
+    /** Pill behind the selected nav item (sampled #CED6E0). */
+    val navSelected = Color(0xFFCED6E0)
 
-    /** Rating text for 4.0 and above. */
-    val ratingGood = Color(0xFF1EB01E)
+    /** Rating text and green map pins, 4.0 and above (sampled #18B20F). */
+    val ratingGood = Color(0xFF18B20F)
 
-    /** Rating text below 4.0. */
-    val ratingFair = Color(0xFFFF7A35)
+    /** Rating text and orange map pins, 3.0 to 3.9 (sampled #FF7B31). */
+    val ratingFair = Color(0xFFFF7B31)
+
+    /** Red map pins below 3.0 (sampled #B00000, AGENTS_REDESIGN §3). */
+    val pinBad = Color(0xFFB00000)
 
     /** Text/icons drawn on navy. */
     val onNavy = Color(0xFFFFFFFF)

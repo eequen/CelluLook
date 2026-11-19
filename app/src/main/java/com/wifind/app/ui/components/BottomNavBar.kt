@@ -32,9 +32,11 @@ import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 
 /**
- * BottomNavBar: four items (Home, Spots, Compare, Reports), icon above label,
- * rounded `navSelected` pill behind the selected item, sitting on a 1 dp navy
- * line (UI_SPEC §4.2).
+ * BottomNavBar (AGENTS_REDESIGN §12.1, strict to the mockup): four items
+ * (Home, Spots, Compare, Reports) on Home, three items (Reports hidden) on
+ * every other page including the report flow's location step; icon above
+ * label, rounded `navSelected` pill behind the selected item, on a 1 dp
+ * navy line. Reports stays reachable from Home and the report flow.
  */
 @Composable
 fun BottomNavBar(
@@ -42,6 +44,8 @@ fun BottomNavBar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val selectedTab = Routes.tabOf(currentRoute)
+    val showReports = currentRoute == Routes.HOME || currentRoute == Routes.REPORTS
     Column(modifier = modifier.fillMaxWidth().navigationBarsPadding()) {
         Spacer(
             modifier = Modifier
@@ -59,30 +63,32 @@ fun BottomNavBar(
                 route = Routes.HOME,
                 painter = AppIcons.navHome(),
                 label = stringResource(R.string.nav_home),
-                selected = currentRoute == Routes.HOME,
+                selected = selectedTab == Routes.HOME,
                 onClick = onNavigate,
             )
             NavItem(
                 route = Routes.SPOTS,
                 painter = AppIcons.navSpots(),
                 label = stringResource(R.string.nav_spots),
-                selected = currentRoute == Routes.SPOTS,
+                selected = selectedTab == Routes.SPOTS,
                 onClick = onNavigate,
             )
             NavItem(
                 route = Routes.COMPARE,
                 painter = AppIcons.navCompare(),
                 label = stringResource(R.string.nav_compare),
-                selected = currentRoute == Routes.COMPARE,
+                selected = selectedTab == Routes.COMPARE,
                 onClick = onNavigate,
             )
-            NavItem(
-                route = Routes.REPORTS,
-                painter = AppIcons.navReports(),
-                label = stringResource(R.string.nav_reports),
-                selected = currentRoute == Routes.REPORTS,
-                onClick = onNavigate,
-            )
+            if (showReports) {
+                NavItem(
+                    route = Routes.REPORTS,
+                    painter = AppIcons.navReports(),
+                    label = stringResource(R.string.nav_reports),
+                    selected = selectedTab == Routes.REPORTS,
+                    onClick = onNavigate,
+                )
+            }
         }
     }
 }

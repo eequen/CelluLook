@@ -40,27 +40,27 @@ object WiFindType {
         lineHeight = 26.sp,
     )
 
-    /** Section heading ("Find a good spot", "Recommended Spots"), 17 sp bold. */
+    /** Section heading ("Find a good spot", "YOUR CONNECTION"), 20 sp bold (PDF sample). */
     val sectionHeading = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
     )
 
-    /** Card title, 16 sp bold. */
+    /** Card title ("Library"), 17.5 sp bold (PDF sample). */
     val cardTitle = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
+        fontSize = 17.5.sp,
+        lineHeight = 22.sp,
     )
 
-    /** Card subtitle, 12 sp regular. */
+    /** Card subtitle, 12.5 sp regular (PDF sample). */
     val cardSubtitle = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
+        fontSize = 12.5.sp,
         lineHeight = 16.sp,
     )
 
@@ -72,12 +72,12 @@ object WiFindType {
         lineHeight = 18.sp,
     )
 
-    /** Rating ("4.5/5"), 16 sp bold. */
+    /** Rating ("4.5/5"), 17.5 sp bold (PDF sample). */
     val rating = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
+        fontSize = 17.5.sp,
+        lineHeight = 22.sp,
     )
 
     /** Filter-chip label, 13 sp. */
@@ -88,20 +88,20 @@ object WiFindType {
         lineHeight = 16.sp,
     )
 
-    /** Bottom-nav label, 11 sp. */
+    /** Bottom-nav label, 12.5 sp (PDF sample). */
     val navLabel = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = 12.5.sp,
+        lineHeight = 16.sp,
     )
 
-    /** Button label, 17 sp bold. */
+    /** Button label, 20 sp bold (PDF sample). */
     val buttonLabel = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
     )
 }
 
