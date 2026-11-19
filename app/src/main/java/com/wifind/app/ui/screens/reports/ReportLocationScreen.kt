@@ -62,7 +62,14 @@ fun ReportLocationScreen(
     val form by vm.form.collectAsStateWithLifecycle()
     val selected = form.selectedSpot
 
-    val listVm: SpotsViewModel = viewModel(initializer = { SpotsViewModel(AppGraph.spotRepository) })
+    val listVm: SpotsViewModel = viewModel(initializer = {
+        SpotsViewModel(
+            repository = AppGraph.spotRepository,
+            reportFeedRepository = AppGraph.reportFeedRepository,
+            tester = AppGraph.connectionTester,
+            manualInput = AppGraph.manualNetworkInput,
+        )
+    })
     val state by listVm.uiState.collectAsStateWithLifecycle()
     val query by listVm.query.collectAsStateWithLifecycle()
     val filter by listVm.filter.collectAsStateWithLifecycle()

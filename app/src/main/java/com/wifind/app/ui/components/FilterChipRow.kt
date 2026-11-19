@@ -26,10 +26,10 @@ import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 
 /**
- * FilterChipRow: All, Video, Upload, Download, Reading — single-select with
- * "All" ([null]) selected by default (UI_SPEC §4.5). Selected chip is filled
- * with [WiFindPalette.selectedFill] and white text, the others are outlined.
- * Tapping the active chip returns to All.
+ * FilterChipRow: "All" plus the five tasks (AGENTS_REDESIGN §4.8) —
+ * single-select with "All" ([null]) selected by default (UI_SPEC §4.5).
+ * Selected chip is filled with [WiFindPalette.selectedFill] and white text,
+ * the others are outlined. Tapping the active chip returns to All.
  */
 @Composable
 fun FilterChipRow(
@@ -58,8 +58,9 @@ fun FilterChipRow(
     }
 }
 
+/** Localized label of a task row/chip (shared with the map's filter pill). */
 @Composable
-private fun purposeLabel(purpose: Purpose): String = when (purpose) {
+fun purposeLabel(purpose: Purpose): String = when (purpose) {
     Purpose.STREAMING_MEDIA -> stringResource(R.string.task_streaming)
     Purpose.ONLINE_CLASSES -> stringResource(R.string.task_online_classes)
     Purpose.UPLOADING -> stringResource(R.string.task_uploading)

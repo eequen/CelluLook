@@ -9,9 +9,11 @@ object Routes {
     const val REPORTS = "reports"
 
     // Reports flow (UI_SPEC §6): nested graph, back arrow returns one step.
-    // `REPORTS` is the tab root and the flow's type step; the location step
-    // keeps the shell (AppHeader + BottomNavBar) per the mockups, the rate
-    // and confirmation steps are full-screen.
+    // `REPORTS` is the tab holding the type step and pushes into the graph,
+    // which starts at the location step (AGENTS_REDESIGN §4.7: the Spots
+    // "Add Location" button enters the flow there). The location step keeps
+    // the shell (AppHeader + BottomNavBar) per the mockups, the rate and
+    // confirmation steps are full-screen.
     const val REPORTS_FLOW = "reports_flow"
     const val REPORTS_LOCATION = "reports/location"
     const val REPORTS_RATE = "reports/rate"

@@ -14,6 +14,7 @@ import com.wifind.app.device.ConnectionTester
 import com.wifind.app.device.LocationReader
 import com.wifind.app.device.ManualNetworkInput
 import com.wifind.app.device.NetworkMonitor
+import com.wifind.app.device.SpeedResult
 import com.wifind.app.device.SpeedTestRunner
 import com.wifind.app.device.WifiReader
 import com.wifind.app.data.remote.FirestoreDataSource
@@ -85,6 +86,18 @@ object AppGraph {
      * report flow's first screen, then cleared so it applies only once.
      */
     val pendingReportSpot = MutableStateFlow<Spot?>(null)
+
+    /**
+     * Spot whose detail card the Spots tab should open (Home's recommended
+     * cards, mockup page 12 -> page 4); consumed once on entry, then cleared.
+     */
+    val pendingSpotDetail = MutableStateFlow<String?>(null)
+
+    /**
+     * Speed-test result carried from the Spots results panel into the report
+     * flow's rate step (mockup page 6 -> page 7); consumed once, then cleared.
+     */
+    val pendingSpeedResult = MutableStateFlow<SpeedResult?>(null)
 
     // --- Campus map + GPS matching (step 8, AGENTS.md approved 2026-11-18) ---
 

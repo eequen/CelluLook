@@ -9,6 +9,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.wifind.app.R
 import com.wifind.app.data.model.Carrier
@@ -118,22 +119,22 @@ fun connectionDetailLine(
     Transport.OFFLINE, Transport.UNKNOWN -> ""
 }
 
-/** Label + value row used by the §9.2 results sheet and the rate snapshot. */
+/** Label + value row used by the §9.2 results sheet, the Spots panels and the rate snapshot (mockup pages 2, 6, 7: same size, value bold). */
 @Composable
 fun MetricRow(label: String, value: String, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = WiFindType.bodyText,
+            style = WiFindType.cardSubtitle,
             color = WiFindPalette.ink,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = value,
-            style = WiFindType.cardTitle,
+            style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
             color = WiFindPalette.ink,
         )
     }

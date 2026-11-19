@@ -46,6 +46,16 @@ class ConnectionInputState(
         )
     }
 
+    /**
+     * Seeds a result produced by another screen (the Spots results panel,
+     * AGENTS_REDESIGN §9.3) so the rate step shows that run instead of
+     * asking for a second test. Never overwrites a test that is running.
+     */
+    fun seedSpeed(state: SpeedUiState) {
+        if (_speed.value is SpeedUiState.Running) return
+        _speed.value = state
+    }
+
     /** Back to Idle when a report flow finishes (confirm -> Home). */
     fun resetSpeed() {
         _speed.value = SpeedUiState.Idle

@@ -4,6 +4,9 @@ import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
 import java.util.Locale
 
+/** Colour tier of a spot's map pin (AGENTS_REDESIGN §3: three-level pins). */
+enum class PinTier { RED, ORANGE, GREEN }
+
 /**
  * Rating rules (UI_SPEC §8):
  * a spot's rating is the average of its purpose ratings, or the chosen
@@ -28,6 +31,18 @@ object Ratings {
 
     /** Rating of 4.0 and above uses `ratingGood`, below 4.0 `ratingFair` (§8). */
     fun isGood(value: Double): Boolean = value >= 4.0
+
+    /**
+     * Map-pin tier (AGENTS_REDESIGN §3): green from 4.0, orange 3.0-3.9,
+     * red below 3.0; null for an unrated spot, which draws no pin at all
+     * (§13 assumption: a spot nobody rated must not claim a colour).
+     */
+    fun pinTier(average: Double?): PinTier? = when {
+        average == null || average <= 0.0 -> null
+        average >= 4.0 -> PinTier.GREEN
+        average >= 3.0 -> PinTier.ORANGE
+        else -> PinTier.RED
+    }
 
     /** Formats as `x.x/5` with a dot regardless of device locale. */
     fun format(value: Double): String = String.format(Locale.US, "%.1f/5", value)

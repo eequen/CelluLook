@@ -79,4 +79,21 @@ object WiFindDimens {
 
     /** Success icon on the confirmation screen (UI_SPEC §9.5). */
     val confirmIconSize = 56.dp
+
+    // --- Spots map panel (mockup pages 4-6, AGENTS_REDESIGN §4.7) ---
+
+    /** Inset of the inner card inside the detail panel (mockup page 4). */
+    val panelInset = 12.dp
+
+    /** Corner radius of the inner card inside the detail panel (mockup page 4). */
+    val panelCardRadius = 12.dp
+
+    /** Height of the dark gradient along the map's bottom edge (mockup pages 3-6). */
+    val mapGradientHeight = 56.dp
+
+    /** Locate / zoom buttons over the map (mockup pages 4-6). */
+    val mapControlSize = 28.dp
+
+    /** Closed width of the map's filter pill (mockup page 4). */
+    val mapPillMinWidth = 102.dp
 }

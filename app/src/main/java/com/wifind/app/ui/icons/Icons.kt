@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -120,4 +121,8 @@ object AppIcons {
 
     @Composable
     fun back(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.ArrowBack) // TODO: replace with team icon
+
+    /** Chevron on the map's filter pill (mockup page 4). */
+    @Composable
+    fun chevronUp(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowUp) // TODO: replace with team icon
 }

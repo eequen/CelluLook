@@ -12,6 +12,7 @@ import com.wifind.app.data.repository.ReportSubmitter
 import com.wifind.app.device.DeviceDetails
 import com.wifind.app.device.ConnectionTester
 import com.wifind.app.device.ManualNetworkInput
+import com.wifind.app.device.SpeedResult
 import com.wifind.app.util.CarrierMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +58,13 @@ class ReportViewModel(
 
     /** Runs the optional speed test from the rate step (§5.11 flow). */
     fun runSpeedTest() = connection.runSpeedTest(viewModelScope)
+
+    /**
+     * Seeds a run the Spots results panel already finished (mockup page 6 ->
+     * 7) so the rate step shows that run instead of testing twice. A run in
+     * progress is never overwritten (§8: real data only).
+     */
+    fun seedSpeed(result: SpeedResult) = connection.seedSpeed(SpeedUiState.Done(result))
 
     /** Saves the manual carrier/network-type fallback (§7). */
     fun setManualNetwork(carrier: String?, networkType: String?) =

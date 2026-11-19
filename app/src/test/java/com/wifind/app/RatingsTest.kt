@@ -78,6 +78,22 @@ class RatingsTest {
     }
 
     @Test
+    fun pinTier_threeTiersPerDesignPdf() {
+        assertEquals(PinTier.GREEN, Ratings.pinTier(4.0))
+        assertEquals(PinTier.GREEN, Ratings.pinTier(4.5))
+        assertEquals(PinTier.ORANGE, Ratings.pinTier(3.99))
+        assertEquals(PinTier.ORANGE, Ratings.pinTier(3.0))
+        assertEquals(PinTier.RED, Ratings.pinTier(2.99))
+        assertEquals(PinTier.RED, Ratings.pinTier(1.0))
+    }
+
+    @Test
+    fun pinTier_unratedDrawsNoPin() {
+        assertNull(Ratings.pinTier(null))
+        assertNull(Ratings.pinTier(0.0))
+    }
+
+    @Test
     fun topRated_bestFirstNewestTiebreakExcludesUnratedAndHonorsLimit() {
         val best = spot(online = 4.5, lastTested = 100L)
         val newerButLower = spot(online = 4.0, lastTested = 900L)

@@ -75,6 +75,7 @@
     <string name="result_signal">Signal Strength</string>
     <string name="result_carrier_network">Carrier / Network Type</string>
     <string name="add_to_a_report">Add to a report</string>
+    <string name="add_location">Add Location</string>
     <string name="value_mbps">%1$s Mbps</string>
     <string name="value_ms">%1$s ms</string>
     <string name="value_dbm">%1$s dBm</string>

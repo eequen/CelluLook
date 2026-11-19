@@ -43,6 +43,15 @@ object WiFindPalette {
     /** Red map pins below 3.0 (sampled #B00000, AGENTS_REDESIGN §3). */
     val pinBad = Color(0xFFB00000)
 
+    /** Inner card inside the Spots detail panel (sampled #C5CED7, mockup page 4). */
+    val panelCard = Color(0xFFC5CED7)
+
+    /** Border of that inner card and the map dropdown's row hairlines (sampled #8E9AA7). */
+    val panelCardBorder = Color(0xFF8E9AA7)
+
+    /** Map filter pill, dropdown rows, and zoom controls (sampled #B6C5D6). */
+    val pill = Color(0xFFB6C5D6)
+
     /** Text/icons drawn on navy. */
     val onNavy = Color(0xFFFFFFFF)
 }

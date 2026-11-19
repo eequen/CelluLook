@@ -33,10 +33,11 @@ import com.wifind.app.ui.theme.WiFindType
 
 /**
  * BottomNavBar (AGENTS_REDESIGN §12.1, strict to the mockup): four items
- * (Home, Spots, Compare, Reports) on Home, three items (Reports hidden) on
- * every other page including the report flow's location step; icon above
- * label, rounded `navSelected` pill behind the selected item, on a 1 dp
- * navy line. Reports stays reachable from Home and the report flow.
+ * (Home, Spots, Compare, Reports) on Home and on the Reports tab's type
+ * step, three items (Reports hidden) everywhere else including the report
+ * flow's location step; icon above label, rounded `navSelected` pill behind
+ * the selected item, on a 1 dp navy line. Reports stays reachable from
+ * Home, the Reports tab, and the report flow.
  */
 @Composable
 fun BottomNavBar(
