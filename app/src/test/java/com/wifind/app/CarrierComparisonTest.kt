@@ -43,34 +43,34 @@ class CarrierComparisonTest {
 
     @Test
     fun forPurpose_keepsOnlyReportsWithARatingForThatPurpose() {
-        val ratedForVideo = ConnectivityReport(ratingVideo = 4, ratingUpload = 0)
-        val ratedForUpload = ConnectivityReport(ratingVideo = 0, ratingUpload = 3)
-        val both = listOf(ratedForVideo, ratedForUpload)
+        val ratedForStreaming = ConnectivityReport(ratingStreaming = 4, ratingUpload = 0)
+        val ratedForUpload = ConnectivityReport(ratingStreaming = 0, ratingUpload = 3)
+        val both = listOf(ratedForStreaming, ratedForUpload)
 
         assertEquals(both, CarrierComparison.forPurpose(both, null))
-        assertEquals(listOf(ratedForVideo), CarrierComparison.forPurpose(both, Purpose.VIDEO_CLASS))
+        assertEquals(listOf(ratedForStreaming), CarrierComparison.forPurpose(both, Purpose.STREAMING_MEDIA))
         assertEquals(listOf(ratedForUpload), CarrierComparison.forPurpose(both, Purpose.UPLOADING))
-        assertTrue(CarrierComparison.forPurpose(both, Purpose.READING).isEmpty())
+        assertTrue(CarrierComparison.forPurpose(both, Purpose.LIGHT_BROWSING).isEmpty())
     }
 
     @Test
     fun bestSpeedCarrier_afterPurposeFilter_picksTheRatedSubset() {
-        // Globe is faster overall but did not rate Video, so under the Video
-        // chip Smart wins — this is what §9.6 asks the chips to do.
+        // Globe is faster overall but did not rate Streaming, so under the
+        // Streaming chip Smart wins — this is what §9.6 asks the chips to do.
         val globe = ConnectivityReport(
             carrier = Carrier.GLOBE,
             downloadMbps = 30.0,
-            ratingVideo = 0,
+            ratingStreaming = 0,
             ratingUpload = 5,
         )
         val smart = ConnectivityReport(
             carrier = Carrier.SMART,
             downloadMbps = 10.0,
-            ratingVideo = 5,
+            ratingStreaming = 5,
             ratingUpload = 5,
         )
-        val videoReports = CarrierComparison.forPurpose(listOf(globe, smart), Purpose.VIDEO_CLASS)
-        assertEquals(Carrier.SMART, CarrierComparison.bestSpeedCarrier(videoReports))
+        val streamingReports = CarrierComparison.forPurpose(listOf(globe, smart), Purpose.STREAMING_MEDIA)
+        assertEquals(Carrier.SMART, CarrierComparison.bestSpeedCarrier(streamingReports))
     }
 
     @Test

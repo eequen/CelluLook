@@ -5,7 +5,7 @@ import com.wifind.app.data.model.Spot
 import kotlin.math.roundToInt
 
 /** Which suggestion line a spot gets; mapped to strings.xml by the UI (§8). */
-enum class SuggestionKind { MEETINGS, UPLOADS, BROWSING, STUDYING, BASIC, NONE }
+enum class SuggestionKind { STREAMING, MEETINGS, UPLOADS, BROWSING, STUDYING, BASIC, NONE }
 
 /**
  * Suggestion line under a spot name (UI_SPEC §8): picked from the spot's
@@ -31,10 +31,11 @@ object Suggestion {
             .maxByOrNull { spot.avgFor(it) }
             ?: return SuggestionKind.NONE
         return when (best) {
-            Purpose.VIDEO_CLASS -> SuggestionKind.MEETINGS
+            Purpose.STREAMING_MEDIA -> SuggestionKind.STREAMING
+            Purpose.ONLINE_CLASSES -> SuggestionKind.MEETINGS
             Purpose.UPLOADING -> SuggestionKind.UPLOADS
             Purpose.DOWNLOADING -> SuggestionKind.BROWSING
-            Purpose.READING -> SuggestionKind.STUDYING
+            Purpose.LIGHT_BROWSING -> SuggestionKind.STUDYING
         }
     }
 }

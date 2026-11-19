@@ -24,11 +24,12 @@ data class ConnectivityReport(
     // Speed / latency (small file to keep data use low)
     val downloadMbps: Double? = null,
     val latencyMs: Long? = null,
-    // Purpose-based ratings
-    val ratingVideo: Int = 0,
+    // Task-based ratings, one per task (AGENTS_REDESIGN §4.8); 0 = not rated
+    val ratingStreaming: Int = 0,
+    val ratingOnlineClasses: Int = 0,
     val ratingUpload: Int = 0,
     val ratingDownload: Int = 0,
-    val ratingReading: Int = 0,
+    val ratingBrowsing: Int = 0,
     val comment: String = "",
     val createdEpochMs: Long = System.currentTimeMillis(),
     @ServerTimestamp val serverTime: Date? = null

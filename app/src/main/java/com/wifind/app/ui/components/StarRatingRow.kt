@@ -106,23 +106,23 @@ private fun StarRatingRowPreview() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             StarRatingRow(
-                icon = AppIcons.taskVideo(),
-                label = "Video Class",
-                helper = "Smooth video calls and streaming",
+                icon = AppIcons.taskStreaming(),
+                label = "Streaming Media",
+                helper = "Watching videos or listening to music online.",
                 rating = 4,
                 onRate = {},
             )
             StarRatingRow(
                 icon = AppIcons.taskDownload(),
                 label = "Downloading",
-                helper = "Get files and resources",
+                helper = "Downloading files, documents, or learning materials.",
                 rating = 5,
                 onRate = {},
             )
             StarRatingRow(
-                icon = AppIcons.taskReading(),
-                label = "Reading / Browsing",
-                helper = "Web browsing and online reading",
+                icon = AppIcons.taskLightBrowsing(),
+                label = "Light Browsing",
+                helper = "Reading websites and viewing text-based content.",
                 rating = 0,
                 onRate = {},
             )

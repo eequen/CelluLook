@@ -22,20 +22,22 @@ data class Spot(
      */
     val lat: Double? = null,
     val lon: Double? = null,
-    // Aggregates (maintained from reports)
+    // Aggregates (maintained from reports), one per task (AGENTS_REDESIGN §4.8)
     val reportCount: Int = 0,
-    val avgVideo: Double = 0.0,
+    val avgStreaming: Double = 0.0,
+    val avgOnlineClasses: Double = 0.0,
     val avgUpload: Double = 0.0,
     val avgDownload: Double = 0.0,
-    val avgReading: Double = 0.0,
+    val avgBrowsing: Double = 0.0,
     val bestCarrier: Carrier = Carrier.UNKNOWN,
     val lastTestedEpochMs: Long = 0L
 ) {
     fun avgFor(purpose: Purpose): Double = when (purpose) {
-        Purpose.VIDEO_CLASS -> avgVideo
+        Purpose.STREAMING_MEDIA -> avgStreaming
+        Purpose.ONLINE_CLASSES -> avgOnlineClasses
         Purpose.UPLOADING -> avgUpload
         Purpose.DOWNLOADING -> avgDownload
-        Purpose.READING -> avgReading
+        Purpose.LIGHT_BROWSING -> avgBrowsing
     }
 
     /**

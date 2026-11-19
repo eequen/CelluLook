@@ -60,20 +60,20 @@ class ReportViewModelTest {
 
     @Test
     fun setRating_storesStarsPerPurpose() {
-        vm.setRating(Purpose.VIDEO_CLASS, 4)
+        vm.setRating(Purpose.STREAMING_MEDIA, 4)
         vm.setRating(Purpose.UPLOADING, 2)
         val form = vm.form.value
-        assertEquals(4, form.ratings[Purpose.VIDEO_CLASS])
+        assertEquals(4, form.ratings[Purpose.STREAMING_MEDIA])
         assertEquals(2, form.ratings[Purpose.UPLOADING])
         assertEquals(2, form.ratings.size)
     }
 
     @Test
     fun setRating_clampsTo1To5() {
-        vm.setRating(Purpose.READING, 99)
-        assertEquals(5, vm.form.value.ratings[Purpose.READING])
-        vm.setRating(Purpose.READING, -3)
-        assertEquals(1, vm.form.value.ratings[Purpose.READING])
+        vm.setRating(Purpose.LIGHT_BROWSING, 99)
+        assertEquals(5, vm.form.value.ratings[Purpose.LIGHT_BROWSING])
+        vm.setRating(Purpose.LIGHT_BROWSING, -3)
+        assertEquals(1, vm.form.value.ratings[Purpose.LIGHT_BROWSING])
     }
 
     @Test
@@ -98,7 +98,7 @@ class ReportViewModelTest {
     @Test
     fun reset_clearsEverything() {
         vm.selectSpot(Spot(id = "library", name = "Library"))
-        vm.setRating(Purpose.VIDEO_CLASS, 5)
+        vm.setRating(Purpose.STREAMING_MEDIA, 5)
         vm.setDetails("notes")
         vm.reset()
         val form = vm.form.value

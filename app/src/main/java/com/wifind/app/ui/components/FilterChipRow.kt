@@ -60,10 +60,11 @@ fun FilterChipRow(
 
 @Composable
 private fun purposeLabel(purpose: Purpose): String = when (purpose) {
-    Purpose.VIDEO_CLASS -> stringResource(R.string.filter_video)
-    Purpose.UPLOADING -> stringResource(R.string.filter_upload)
-    Purpose.DOWNLOADING -> stringResource(R.string.filter_download)
-    Purpose.READING -> stringResource(R.string.filter_reading)
+    Purpose.STREAMING_MEDIA -> stringResource(R.string.task_streaming)
+    Purpose.ONLINE_CLASSES -> stringResource(R.string.task_online_classes)
+    Purpose.UPLOADING -> stringResource(R.string.task_uploading)
+    Purpose.DOWNLOADING -> stringResource(R.string.task_downloading)
+    Purpose.LIGHT_BROWSING -> stringResource(R.string.task_light_browsing)
 }
 
 /** Fully rounded chip: filled when selected, outlined otherwise. */
@@ -106,8 +107,8 @@ private fun FilterChipRowPreview() {
             verticalArrangement = Arrangement.spacedBy(WiFindDimens.chipSpacing),
         ) {
             FilterChipRow(selected = null, onSelect = {})
-            FilterChipRow(selected = Purpose.VIDEO_CLASS, onSelect = {})
-            FilterChipRow(selected = Purpose.READING, onSelect = {})
+            FilterChipRow(selected = Purpose.STREAMING_MEDIA, onSelect = {})
+            FilterChipRow(selected = Purpose.LIGHT_BROWSING, onSelect = {})
         }
     }
 }

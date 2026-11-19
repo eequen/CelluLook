@@ -11,29 +11,32 @@ import org.junit.Test
 class RatingsTest {
 
     private fun spot(
-        video: Double = 0.0,
+        streaming: Double = 0.0,
+        online: Double = 0.0,
         upload: Double = 0.0,
         download: Double = 0.0,
-        reading: Double = 0.0,
+        browsing: Double = 0.0,
         lastTested: Long = 0L,
     ) = Spot(
-        avgVideo = video,
+        avgStreaming = streaming,
+        avgOnlineClasses = online,
         avgUpload = upload,
         avgDownload = download,
-        avgReading = reading,
+        avgBrowsing = browsing,
         lastTestedEpochMs = lastTested,
     )
 
     @Test
     fun overall_averagesThePurposeAverages() {
         // Mockup Library row: 4.4 + 4.4 + 4.5 + 4.7 = 18.0 / 4 = 4.5
-        val s = spot(video = 4.4, upload = 4.4, download = 4.5, reading = 4.7)
+        // (streaming has no data and is skipped)
+        val s = spot(online = 4.4, upload = 4.4, download = 4.5, browsing = 4.7)
         assertEquals(4.5, Ratings.overall(s)!!, 0.0001)
     }
 
     @Test
     fun overall_ignoresPurposesWithoutData() {
-        val s = spot(video = 4.0, reading = 0.0)
+        val s = spot(online = 4.0, browsing = 0.0)
         assertEquals(4.0, Ratings.overall(s)!!, 0.0001)
     }
 
@@ -44,15 +47,16 @@ class RatingsTest {
 
     @Test
     fun forPurpose_nullPurposeReturnsOverall() {
-        val s = spot(video = 3.0, upload = 4.0, download = 5.0, reading = 4.0)
+        val s = spot(online = 3.0, upload = 4.0, download = 5.0, browsing = 4.0)
         assertEquals(4.0, Ratings.forPurpose(s, null)!!, 0.0001)
     }
 
     @Test
     fun forPurpose_returnsThatPurposesAverage() {
-        val s = spot(video = 4.5, upload = 4.1, download = 4.2, reading = 4.0)
-        assertEquals(4.5, Ratings.forPurpose(s, Purpose.VIDEO_CLASS)!!, 0.0001)
-        assertEquals(4.0, Ratings.forPurpose(s, Purpose.READING)!!, 0.0001)
+        val s = spot(streaming = 4.2, online = 4.5, upload = 4.1, download = 4.2, browsing = 4.0)
+        assertEquals(4.2, Ratings.forPurpose(s, Purpose.STREAMING_MEDIA)!!, 0.0001)
+        assertEquals(4.5, Ratings.forPurpose(s, Purpose.ONLINE_CLASSES)!!, 0.0001)
+        assertEquals(4.0, Ratings.forPurpose(s, Purpose.LIGHT_BROWSING)!!, 0.0001)
     }
 
     @Test
@@ -75,10 +79,10 @@ class RatingsTest {
 
     @Test
     fun topRated_bestFirstNewestTiebreakExcludesUnratedAndHonorsLimit() {
-        val best = spot(video = 4.5, lastTested = 100L)
-        val newerButLower = spot(video = 4.0, lastTested = 900L)
-        val unrated = spot(video = 0.0, lastTested = 1_000L)
-        val olderTie = spot(video = 4.5, lastTested = 50L)
+        val best = spot(online = 4.5, lastTested = 100L)
+        val newerButLower = spot(online = 4.0, lastTested = 900L)
+        val unrated = spot(online = 0.0, lastTested = 1_000L)
+        val olderTie = spot(online = 4.5, lastTested = 50L)
 
         val ranked = Ratings.topRated(listOf(unrated, olderTie, newerButLower, best), limit = 3)
 

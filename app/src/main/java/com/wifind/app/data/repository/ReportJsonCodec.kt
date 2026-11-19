@@ -21,10 +21,11 @@ internal object ReportJsonCodec {
         put("transport", report.transport.name)
         putNullable("downloadMbps", report.downloadMbps)
         putNullable("latencyMs", report.latencyMs)
-        put("ratingVideo", report.ratingVideo)
+        put("ratingStreaming", report.ratingStreaming)
+        put("ratingOnlineClasses", report.ratingOnlineClasses)
         put("ratingUpload", report.ratingUpload)
         put("ratingDownload", report.ratingDownload)
-        put("ratingReading", report.ratingReading)
+        put("ratingBrowsing", report.ratingBrowsing)
         put("comment", report.comment)
         put("createdEpochMs", report.createdEpochMs)
     }.toString()
@@ -44,10 +45,11 @@ internal object ReportJsonCodec {
             transport = value.optEnum("transport", Transport.UNKNOWN),
             downloadMbps = value.optNullableDouble("downloadMbps"),
             latencyMs = value.optNullableLong("latencyMs"),
-            ratingVideo = value.optInt("ratingVideo"),
+            ratingStreaming = value.optInt("ratingStreaming"),
+            ratingOnlineClasses = value.optInt("ratingOnlineClasses"),
             ratingUpload = value.optInt("ratingUpload"),
             ratingDownload = value.optInt("ratingDownload"),
-            ratingReading = value.optInt("ratingReading"),
+            ratingBrowsing = value.optInt("ratingBrowsing"),
             comment = value.optString("comment"),
             createdEpochMs = value.getLong("createdEpochMs"),
         )

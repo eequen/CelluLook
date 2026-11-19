@@ -13,10 +13,12 @@ import java.util.Locale
  */
 object Ratings {
 
-    /** Overall average = mean of the purpose averages that have data. Null when the spot has no reports. */
+    /** Overall average = mean of the task averages that have data. Null when the spot has no reports. */
     fun overall(spot: Spot): Double? {
-        val known = listOf(spot.avgVideo, spot.avgUpload, spot.avgDownload, spot.avgReading)
-            .filter { it > 0.0 }
+        val known = listOf(
+            spot.avgStreaming, spot.avgOnlineClasses, spot.avgUpload,
+            spot.avgDownload, spot.avgBrowsing,
+        ).filter { it > 0.0 }
         return if (known.isEmpty()) null else known.average()
     }
 

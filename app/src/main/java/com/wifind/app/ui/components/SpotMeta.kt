@@ -24,6 +24,7 @@ fun spotIcon(spot: Spot): Painter = when (spot.id) {
 /** Suggestion line wording from strings.xml (UI_SPEC §8); empty when the spot has no data. */
 @Composable
 fun suggestionText(kind: SuggestionKind): String = when (kind) {
+    SuggestionKind.STREAMING -> stringResource(R.string.suggestion_streaming)
     SuggestionKind.MEETINGS -> stringResource(R.string.suggestion_meetings)
     SuggestionKind.UPLOADS -> stringResource(R.string.suggestion_uploads)
     SuggestionKind.BROWSING -> stringResource(R.string.suggestion_browsing)

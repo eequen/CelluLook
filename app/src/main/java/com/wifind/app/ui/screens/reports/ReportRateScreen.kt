@@ -430,24 +430,27 @@ private fun DetailsField(
 
 @Composable
 private fun purposeIcon(purpose: Purpose): Painter = when (purpose) {
-    Purpose.VIDEO_CLASS -> AppIcons.taskVideo()
+    Purpose.STREAMING_MEDIA -> AppIcons.taskStreaming()
+    Purpose.ONLINE_CLASSES -> AppIcons.taskOnlineClasses()
     Purpose.UPLOADING -> AppIcons.taskUpload()
     Purpose.DOWNLOADING -> AppIcons.taskDownload()
-    Purpose.READING -> AppIcons.taskReading()
+    Purpose.LIGHT_BROWSING -> AppIcons.taskLightBrowsing()
 }
 
 @Composable
 private fun purposeLabel(purpose: Purpose): String = when (purpose) {
-    Purpose.VIDEO_CLASS -> stringResource(R.string.rate_label_video)
-    Purpose.UPLOADING -> stringResource(R.string.rate_label_upload)
-    Purpose.DOWNLOADING -> stringResource(R.string.rate_label_download)
-    Purpose.READING -> stringResource(R.string.rate_label_reading)
+    Purpose.STREAMING_MEDIA -> stringResource(R.string.task_streaming)
+    Purpose.ONLINE_CLASSES -> stringResource(R.string.task_online_classes)
+    Purpose.UPLOADING -> stringResource(R.string.task_uploading)
+    Purpose.DOWNLOADING -> stringResource(R.string.task_downloading)
+    Purpose.LIGHT_BROWSING -> stringResource(R.string.task_light_browsing)
 }
 
 @StringRes
 private fun purposeHelperRes(purpose: Purpose): Int = when (purpose) {
-    Purpose.VIDEO_CLASS -> R.string.rate_helper_video
-    Purpose.UPLOADING -> R.string.rate_helper_upload
-    Purpose.DOWNLOADING -> R.string.rate_helper_download
-    Purpose.READING -> R.string.rate_helper_reading
+    Purpose.STREAMING_MEDIA -> R.string.rate_helper_streaming
+    Purpose.ONLINE_CLASSES -> R.string.rate_helper_online_classes
+    Purpose.UPLOADING -> R.string.rate_helper_uploading
+    Purpose.DOWNLOADING -> R.string.rate_helper_downloading
+    Purpose.LIGHT_BROWSING -> R.string.rate_helper_light_browsing
 }

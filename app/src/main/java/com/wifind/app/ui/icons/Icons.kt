@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Videocam
@@ -92,7 +93,10 @@ object AppIcons {
     fun star(): Painter = rememberVectorPainter(Icons.Filled.Star) // TODO: replace with team icon (ic_star)
 
     @Composable
-    fun taskVideo(): Painter = rememberVectorPainter(Icons.Filled.Videocam) // TODO: replace with team icon
+    fun taskStreaming(): Painter = rememberVectorPainter(Icons.Filled.Videocam) // TODO: replace with team icon
+
+    @Composable
+    fun taskOnlineClasses(): Painter = rememberVectorPainter(Icons.Filled.School) // TODO: replace with team icon
 
     @Composable
     fun taskUpload(): Painter = rememberVectorPainter(Icons.Filled.CloudUpload) // TODO: replace with team icon
@@ -101,7 +105,7 @@ object AppIcons {
     fun taskDownload(): Painter = rememberVectorPainter(Icons.Filled.Download) // TODO: replace with team icon
 
     @Composable
-    fun taskReading(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.MenuBook) // TODO: replace with team icon
+    fun taskLightBrowsing(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.MenuBook) // TODO: replace with team icon
 
     // Connection card (UI_SPEC §5.1: mobile-data and offline headlines).
 

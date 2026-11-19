@@ -107,10 +107,11 @@ class ReportViewModel(
             transport = transport,
             downloadMbps = speedResult?.downloadMbps,
             latencyMs = speedResult?.latencyMs,
-            ratingVideo = current.ratings[Purpose.VIDEO_CLASS] ?: 0,
+            ratingStreaming = current.ratings[Purpose.STREAMING_MEDIA] ?: 0,
+            ratingOnlineClasses = current.ratings[Purpose.ONLINE_CLASSES] ?: 0,
             ratingUpload = current.ratings[Purpose.UPLOADING] ?: 0,
             ratingDownload = current.ratings[Purpose.DOWNLOADING] ?: 0,
-            ratingReading = current.ratings[Purpose.READING] ?: 0,
+            ratingBrowsing = current.ratings[Purpose.LIGHT_BROWSING] ?: 0,
             comment = current.details,
         )
 

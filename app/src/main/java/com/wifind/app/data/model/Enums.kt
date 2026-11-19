@@ -1,7 +1,10 @@
 package com.wifind.app.data.model
 
-/** Academic purposes a spot is rated for (Spec §3, §5). */
-enum class Purpose { VIDEO_CLASS, UPLOADING, DOWNLOADING, READING }
+/**
+ * The five tasks a spot is rated for (AGENTS_REDESIGN §4.8), in the
+ * mockup's order. Labels and descriptions live verbatim in strings.xml.
+ */
+enum class Purpose { STREAMING_MEDIA, ONLINE_CLASSES, UPLOADING, DOWNLOADING, LIGHT_BROWSING }
 
 /** Campus carriers in scope. */
 enum class Carrier { GLOBE, SMART, DITO, WIFI, UNKNOWN }

@@ -64,13 +64,14 @@ object CarrierComparison {
             }
             .toMap()
 
-    /** UI_SPEC §9.6: reports with a rating (>0) for [purpose]; all reports when null. */
+    /** Reports with a rating (>0) for [purpose]; all reports when null. */
     fun forPurpose(reports: List<ConnectivityReport>, purpose: Purpose?): List<ConnectivityReport> =
         when (purpose) {
             null -> reports
-            Purpose.VIDEO_CLASS -> reports.filter { it.ratingVideo > 0 }
+            Purpose.STREAMING_MEDIA -> reports.filter { it.ratingStreaming > 0 }
+            Purpose.ONLINE_CLASSES -> reports.filter { it.ratingOnlineClasses > 0 }
             Purpose.UPLOADING -> reports.filter { it.ratingUpload > 0 }
             Purpose.DOWNLOADING -> reports.filter { it.ratingDownload > 0 }
-            Purpose.READING -> reports.filter { it.ratingReading > 0 }
+            Purpose.LIGHT_BROWSING -> reports.filter { it.ratingBrowsing > 0 }
         }
 }
