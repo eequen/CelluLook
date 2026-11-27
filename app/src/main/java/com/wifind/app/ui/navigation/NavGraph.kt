@@ -1,5 +1,12 @@
 package com.wifind.app.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +24,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -76,6 +84,10 @@ fun WiFindNavGraph() {
             navController = nav,
             startDestination = Routes.HOME,
             modifier = Modifier.padding(padding).clipToBounds(),
+            enterTransition = { fadeIn(tween(FADE_MS)) },
+            exitTransition = { fadeOut(tween(FADE_MS)) },
+            popEnterTransition = { fadeIn(tween(FADE_MS)) },
+            popExitTransition = { fadeOut(tween(FADE_MS)) },
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
@@ -84,7 +96,13 @@ fun WiFindNavGraph() {
                     onGoToSpots = { nav.openTab(Routes.SPOTS) },
                 )
             }
-            composable(Routes.ALL_SPOTS) {
+            composable(
+                Routes.ALL_SPOTS,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 AllSpotsScreen(
                     onBack = { nav.popBackStack() },
                     onSpotClick = { id -> nav.openSpotOnMap(id) },
@@ -99,7 +117,13 @@ fun WiFindNavGraph() {
             composable(Routes.COMPARE) {
                 CompareScreen()
             }
-            composable(Routes.RATE) {
+            composable(
+                Routes.RATE,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 RateScreen(
                     onBack = { nav.popBackStack() },
                     onSubmitted = { isNew ->
@@ -112,6 +136,8 @@ fun WiFindNavGraph() {
             composable(
                 Routes.RATE_SUCCESS,
                 arguments = listOf(navArgument("isNew") { type = NavType.BoolType }),
+                enterTransition = { fadeIn(tween(SLIDE_MS)) + scaleIn(tween(SLIDE_MS), initialScale = 0.96f) },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
             ) { entry ->
                 val isNew = entry.arguments?.getBoolean("isNew") ?: false
                 RateSuccessScreen(
@@ -124,12 +150,27 @@ fun WiFindNavGraph() {
                     },
                 )
             }
-            composable(Routes.SETTINGS) {
+            composable(
+                Routes.SETTINGS,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 SettingsScreen(onBack = { nav.popBackStack() })
             }
         }
     }
 }
+
+private const val FADE_MS = 220
+private const val SLIDE_MS = 300
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideIn(): EnterTransition =
+    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(SLIDE_MS)) + fadeIn(tween(SLIDE_MS))
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideOut(): ExitTransition =
+    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(SLIDE_MS)) + fadeOut(tween(SLIDE_MS))
 
 private fun NavHostController.openTab(route: String) {
     navigate(route) {
