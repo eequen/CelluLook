@@ -102,8 +102,6 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Body("Version $version")
                 Spacer(Modifier.height(8.dp))
                 Body("Students test and rate Wi-Fi and mobile data at campus spots so others can find where they can actually connect. No account needed.")
-                Spacer(Modifier.height(8.dp))
-                Body("CS 312 · BatStateU Alangilan")
             }
         }
     }
