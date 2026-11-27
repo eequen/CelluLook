@@ -20,6 +20,13 @@ class LocationHelper(private val context: Context) {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
 
+    fun isLocationOn(): Boolean {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
+        return LocationManagerCompat.isLocationEnabled(lm)
+    }
+
+    fun canPinSpots(): Boolean = hasPermission() && isLocationOn()
+
     @Suppress("MissingPermission")
     suspend fun current(timeoutMs: Long = 6_000): Location? {
         if (!hasPermission()) return null
