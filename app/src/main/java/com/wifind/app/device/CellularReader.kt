@@ -3,11 +3,11 @@ package com.wifind.app.device
 import android.content.Context
 import android.os.Build
 import android.telephony.SignalStrength
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.NetworkGen
 
-/** Day 2: carrier + network type + signal via TelephonyManager (Spec §7). */
 data class CellularSnapshot(
     val carrier: Carrier,
     val networkGen: NetworkGen,
@@ -18,13 +18,25 @@ data class CellularSnapshot(
 class CellularReader(private val context: Context) {
 
     @Suppress("MissingPermission")
-    fun read(signal: SignalStrength? = null): CellularSnapshot {
+    fun read(): CellularSnapshot {
         return try {
-            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            val op = tm.networkOperatorName?.ifBlank { null }
+            val base = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            val dataSub = SubscriptionManager.getDefaultDataSubscriptionId()
+            val tm = if (dataSub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                base.createForSubscriptionId(dataSub)
+            } else {
+                base
+            }
+            val op = (tm.networkOperatorName ?: tm.simOperatorName)?.ifBlank { null }
+            val gen = runCatching { genOf(tm.dataNetworkType) }.getOrDefault(NetworkGen.UNKNOWN)
+            val signal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching { tm.signalStrength }.getOrNull()
+            } else {
+                null
+            }
             CellularSnapshot(
                 carrier = matchCarrier(op),
-                networkGen = genOf(tm.dataNetworkType),
+                networkGen = gen,
                 dbm = signal?.let { extractDbm(it) },
                 operatorName = op
             )
@@ -36,8 +48,8 @@ class CellularReader(private val context: Context) {
     private fun matchCarrier(operatorName: String?): Carrier {
         val n = operatorName?.lowercase().orEmpty()
         return when {
-            "globe" in n || "tm" == n -> Carrier.GLOBE
-            "smart" in n || "tnt" in n || "sun" in n -> Carrier.SMART
+            "globe" in n || n == "tm" || "touch mobile" in n || "gomo" in n -> Carrier.GLOBE
+            "smart" in n || "tnt" in n || "talk n text" in n || "sun" in n -> Carrier.SMART
             "dito" in n -> Carrier.DITO
             else -> Carrier.UNKNOWN
         }
@@ -54,18 +66,15 @@ class CellularReader(private val context: Context) {
         TelephonyManager.NETWORK_TYPE_HSPAP -> NetworkGen.G3
         TelephonyManager.NETWORK_TYPE_LTE -> NetworkGen.G4
         TelephonyManager.NETWORK_TYPE_NR -> NetworkGen.G5
-        else -> if (Build.VERSION.SDK_INT >= 29 && type == TelephonyManager.NETWORK_TYPE_NR) NetworkGen.G5
-        else NetworkGen.UNKNOWN
+        else -> NetworkGen.UNKNOWN
     }
 
-    /**
-     * dBm from [SignalStrength.cellSignalStrengths] (API 29+).
-     * Returns null below Android 10: no public API exposes dBm there, so callers
-     * use the manual-input fallback (AGENTS.md "manual input fallback" rule).
-     */
     private fun extractDbm(signal: SignalStrength): Int? = try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            signal.cellSignalStrengths.maxOfOrNull { it.dbm }.takeIf { it != Int.MAX_VALUE }
+            signal.cellSignalStrengths
+                .map { it.dbm }
+                .filter { it != Int.MAX_VALUE && it < 0 }
+                .maxOrNull()
         } else {
             null
         }

@@ -1,34 +1,38 @@
 package com.wifind.app.device
 
+import com.wifind.app.util.Constants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.util.concurrent.TimeUnit
 import kotlin.system.measureTimeMillis
 
-/** Day 5: small-file download speed + latency test (keeps data use low). */
 data class SpeedResult(val downloadMbps: Double?, val latencyMs: Long?)
 
 class SpeedTestRunner(
-    private val client: OkHttpClient = OkHttpClient(),
-    /** Small test file URL — replace with campus/CDN-hosted file. */
-    private val testUrl: String = "https://speed.cloudflare.com/__down?bytes=1000000"
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build(),
+    private val testUrl: String = "https://speed.cloudflare.com/__down?bytes=${Constants.SPEED_TEST_BYTES}",
+    private val pingUrl: String = "https://speed.cloudflare.com/__down?bytes=0",
 ) {
     suspend fun run(): SpeedResult = withContext(Dispatchers.IO) {
         var latency: Long? = null
         var mbps: Double? = null
         try {
-            latency = measureTimeMillis {
-                client.newCall(Request.Builder().url(testUrl).head().build())
-                    .execute().close()
-            }
+            val ping = Request.Builder().url(pingUrl).build()
+            client.newCall(ping).execute().close()
+            latency = measureTimeMillis { client.newCall(ping).execute().close() }
+
             var bytes = 0L
             val elapsed = measureTimeMillis {
                 client.newCall(Request.Builder().url(testUrl).build()).execute().use { resp ->
-                    val body = resp.body ?: return@withContext SpeedResult(null, latency)
-                    val buf = ByteArray(8 * 1024)
+                    val stream = resp.body?.byteStream() ?: return@use
+                    val buf = ByteArray(16 * 1024)
                     while (true) {
-                        val n = body.byteStream().read(buf)
+                        val n = stream.read(buf)
                         if (n <= 0) break
                         bytes += n
                     }
@@ -38,7 +42,6 @@ class SpeedTestRunner(
                 mbps = (bytes * 8.0 / 1_000_000.0) / (elapsed / 1000.0)
             }
         } catch (_: Exception) {
-            // stays null → UI shows "test failed, manual rating still allowed"
         }
         SpeedResult(mbps, latency)
     }
