@@ -2,8 +2,16 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
+}
+
+// Firebase config is kept out of Git (see .gitignore). Apply the Google
+// Services plugin only when app/google-services.json exists, so the project
+// still builds without it (the app then shows "Firebase isn't set up yet").
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+} else {
+    logger.warn("WiFind: app/google-services.json not found. Building without Firebase.")
 }
 
 android {
@@ -66,18 +74,13 @@ dependencies {
     // Network test
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Firebase BOM
+    // Firebase BOM (offline cache in Firestore also queues reports made offline)
     implementation(platform("com.google.firebase:firebase-bom:33.3.0"))
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
 
-    // Background sync
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
-
-    // Local queue (offline reports)
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
+    // Campus map: OpenStreetMap tiles, no API key needed
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
