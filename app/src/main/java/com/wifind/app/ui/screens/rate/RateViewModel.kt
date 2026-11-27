@@ -3,9 +3,13 @@ package com.wifind.app.ui.screens.rate
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Carrier
+import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Transport
 import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.device.LocationHelper
+import com.wifind.app.device.TestResult
 import com.wifind.app.ui.state.SharedState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +28,8 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
         val ratingError: String? = null,
         val submitError: String? = null,
         val submitting: Boolean = false,
+        val manualCarrier: Carrier? = null,
+        val manualGen: NetworkGen? = null,
     )
 
     private val location = LocationHelper(app)
@@ -41,6 +47,12 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
     fun setStars(p: Purpose, value: Int) = _ui.update {
         it.copy(checked = it.checked + p, stars = it.stars + (p to value), ratingError = null)
     }
+
+    fun setManualCarrier(c: Carrier) = _ui.update { it.copy(manualCarrier = c) }
+
+    fun setManualGen(g: NetworkGen) = _ui.update { it.copy(manualGen = g) }
+
+    fun canPinSpots(): Boolean = location.canPinSpots()
 
     fun submit(onDone: (isNewSpot: Boolean) -> Unit) {
         val s = _ui.value
@@ -71,7 +83,7 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
                     spotName = s.locationName,
                     lat = here?.latitude,
                     lon = here?.longitude,
-                    test = test.report,
+                    test = withManualNetwork(test, s).report,
                     ratings = s.stars.filterKeys { it in s.checked },
                 )
                 SharedState.lastTest.value = null
@@ -86,4 +98,19 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+}
+
+fun needsManualCarrier(test: TestResult): Boolean =
+    test.report.transport != Transport.WIFI && test.report.carrier == Carrier.UNKNOWN
+
+fun needsManualGen(test: TestResult): Boolean =
+    test.report.transport != Transport.WIFI && test.report.networkGen == NetworkGen.UNKNOWN
+
+fun withManualNetwork(test: TestResult, ui: RateViewModel.UiState): TestResult {
+    if (test.report.transport == Transport.WIFI) return test
+    val report = test.report.copy(
+        carrier = if (test.report.carrier == Carrier.UNKNOWN) ui.manualCarrier ?: Carrier.UNKNOWN else test.report.carrier,
+        networkGen = if (test.report.networkGen == NetworkGen.UNKNOWN) ui.manualGen ?: NetworkGen.UNKNOWN else test.report.networkGen,
+    )
+    return TestResult(report)
 }
