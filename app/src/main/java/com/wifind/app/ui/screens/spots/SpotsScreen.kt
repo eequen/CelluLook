@@ -1,5 +1,8 @@
 package com.wifind.app.ui.screens.spots
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +46,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +54,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Transport
@@ -72,6 +79,7 @@ import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.util.Freshness
+import com.wifind.app.util.Permissions
 
 @Composable
 fun SpotsScreen(
@@ -86,6 +94,22 @@ fun SpotsScreen(
     val query by vm.query.collectAsState()
     val focus = LocalFocusManager.current
     val mapController = remember { CampusMapController() }
+
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val missing = remember(refresh) { Permissions.missing(context) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { refresh++ }
+    val onAllow: () -> Unit = {
+        val activity = context as? Activity
+        if (activity == null || Permissions.mustUseSettings(activity, missing)) {
+            Permissions.openAppSettings(context)
+        } else {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
 
     val focusId by SharedState.spotsFocusId.collectAsState()
     LaunchedEffect(focusId) {
@@ -153,8 +177,14 @@ fun SpotsScreen(
                     }
                     Box(Modifier.fillMaxWidth().background(WiFindPalette.connectionCard)) {
                         when (val p = panel) {
-                            SpotsPanel.Connection -> ConnectionPanel(status, testing = false, onTest = vm::runTest)
-                            SpotsPanel.Testing -> ConnectionPanel(status, testing = true, onTest = {})
+                            SpotsPanel.Connection -> ConnectionPanel(
+                                status, testing = false, missingAccess = missing.isNotEmpty(),
+                                onAllow = onAllow, onTest = vm::runTest,
+                            )
+                            SpotsPanel.Testing -> ConnectionPanel(
+                                status, testing = true, missingAccess = missing.isNotEmpty(),
+                                onAllow = onAllow, onTest = {},
+                            )
                             is SpotsPanel.Results -> ResultsPanel(
                                 result = p.result,
                                 onBack = vm::backToConnection,
@@ -163,7 +193,10 @@ fun SpotsScreen(
                             is SpotsPanel.Spot -> {
                                 val s = summaries.firstOrNull { it.spot.id == p.spotId }
                                 if (s == null) {
-                                    ConnectionPanel(status, testing = false, onTest = vm::runTest)
+                                    ConnectionPanel(
+                                        status, testing = false, missingAccess = missing.isNotEmpty(),
+                                        onAllow = onAllow, onTest = vm::runTest,
+                                    )
                                 } else {
                                     SpotPanel(
                                         summary = s,
@@ -282,7 +315,13 @@ private fun MapButton(icon: ImageVector, label: String, plain: Boolean = false, 
 }
 
 @Composable
-private fun ConnectionPanel(status: ConnectionStatus, testing: Boolean, onTest: () -> Unit) {
+private fun ConnectionPanel(
+    status: ConnectionStatus,
+    testing: Boolean,
+    missingAccess: Boolean,
+    onAllow: () -> Unit,
+    onTest: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(18.dp)) {
         Text(
             "YOUR CONNECTION",
@@ -316,6 +355,15 @@ private fun ConnectionPanel(status: ConnectionStatus, testing: Boolean, onTest: 
                     modifier = Modifier.size(24.dp),
                 )
             }
+        }
+        if (missingAccess) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Location and phone access are off, so your Wi-Fi name, carrier, and map pins may be missing. Tap to allow.",
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                color = WiFindPalette.navy,
+                modifier = Modifier.clickable(onClick = onAllow),
+            )
         }
         Spacer(Modifier.height(14.dp))
         PrimaryButton(
