@@ -1,32 +1,32 @@
 package com.wifind.app.data.model
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.Exclude
 
 /**
- * Predefined campus spot. GPS is unreliable indoors, so spots are a fixed
- * list identified by id + Wi-Fi AP identifiers (Spec §4 Limitations).
+ * A campus spot. Students add spots from the Rate Connection Quality screen
+ * ("Enter Location Name"); the same name (ignoring case) reuses the spot.
+ *
+ * Firestore collection: `spots`. Fields are `var` with defaults so Firestore
+ * can build the object from a document.
  */
 data class Spot(
-    @DocumentId val id: String = "",
-    val name: String = "",
-    val building: String = "",
-    val floor: String = "",
-    val notes: String = "",
-    /** Known AP BSSIDs for this spot, used to suggest/confirm location. */
-    val knownBssids: List<String> = emptyList(),
-    // Aggregates (maintained from reports)
-    val reportCount: Int = 0,
-    val avgVideo: Double = 0.0,
-    val avgUpload: Double = 0.0,
-    val avgDownload: Double = 0.0,
-    val avgReading: Double = 0.0,
-    val bestCarrier: Carrier = Carrier.UNKNOWN,
-    val lastTestedEpochMs: Long = 0L
+    @DocumentId var id: String = "",
+    var name: String = "",
+    /** Lower-cased, trimmed name, used to match a typed name to an existing spot. */
+    var nameKey: String = "",
+    /** Where the spot was added. Null when the phone could not get a location. */
+    var lat: Double? = null,
+    var lon: Double? = null,
+    /** Wi-Fi access points seen at this spot, to help match it later. */
+    var knownBssids: List<String> = emptyList(),
+    var createdBy: String = "",
+    var createdEpochMs: Long = 0L,
 ) {
-    fun avgFor(purpose: Purpose): Double = when (purpose) {
-        Purpose.VIDEO_CLASS -> avgVideo
-        Purpose.UPLOADING -> avgUpload
-        Purpose.DOWNLOADING -> avgDownload
-        Purpose.READING -> avgReading
+    @get:Exclude
+    val hasLocation: Boolean get() = lat != null && lon != null
+
+    companion object {
+        fun keyOf(name: String): String = name.trim().lowercase().replace(Regex("\\s+"), " ")
     }
 }
