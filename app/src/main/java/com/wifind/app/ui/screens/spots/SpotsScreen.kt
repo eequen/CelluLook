@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -127,7 +128,7 @@ fun SpotsScreen(
                         .clip(shape)
                         .background(WiFindPalette.connectionCard),
                 ) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                         CampusMap(
                             spots = summaries,
                             filter = filter,
@@ -150,25 +151,27 @@ fun SpotsScreen(
                                 .padding(10.dp),
                         )
                     }
-                    when (val p = panel) {
-                        SpotsPanel.Connection -> ConnectionPanel(status, testing = false, onTest = vm::runTest)
-                        SpotsPanel.Testing -> ConnectionPanel(status, testing = true, onTest = {})
-                        is SpotsPanel.Results -> ResultsPanel(
-                            result = p.result,
-                            onBack = vm::backToConnection,
-                            onAddLocation = onAddLocation,
-                        )
-                        is SpotsPanel.Spot -> {
-                            val s = summaries.firstOrNull { it.spot.id == p.spotId }
-                            if (s == null) {
-                                ConnectionPanel(status, testing = false, onTest = vm::runTest)
-                            } else {
-                                SpotPanel(
-                                    summary = s,
-                                    filter = filter,
-                                    onBack = vm::backToConnection,
-                                    onCompare = { onCompareSpot(s.spot.id) },
-                                )
+                    Box(Modifier.fillMaxWidth().background(WiFindPalette.connectionCard)) {
+                        when (val p = panel) {
+                            SpotsPanel.Connection -> ConnectionPanel(status, testing = false, onTest = vm::runTest)
+                            SpotsPanel.Testing -> ConnectionPanel(status, testing = true, onTest = {})
+                            is SpotsPanel.Results -> ResultsPanel(
+                                result = p.result,
+                                onBack = vm::backToConnection,
+                                onAddLocation = onAddLocation,
+                            )
+                            is SpotsPanel.Spot -> {
+                                val s = summaries.firstOrNull { it.spot.id == p.spotId }
+                                if (s == null) {
+                                    ConnectionPanel(status, testing = false, onTest = vm::runTest)
+                                } else {
+                                    SpotPanel(
+                                        summary = s,
+                                        filter = filter,
+                                        onBack = vm::backToConnection,
+                                        onCompare = { onCompareSpot(s.spot.id) },
+                                    )
+                                }
                             }
                         }
                     }

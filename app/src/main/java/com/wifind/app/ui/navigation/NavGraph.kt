@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,7 @@ fun WiFindNavGraph() {
     Scaffold(
         containerColor = WiFindPalette.surface,
         topBar = {
-            Column {
+            Column(Modifier.background(WiFindPalette.surface)) {
                 if (onTab) {
                     AppHeader(onSettingsClick = { nav.navigate(Routes.SETTINGS) })
                 } else {
@@ -74,7 +75,7 @@ fun WiFindNavGraph() {
         NavHost(
             navController = nav,
             startDestination = Routes.HOME,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).clipToBounds(),
         ) {
             composable(Routes.HOME) {
                 HomeScreen(
