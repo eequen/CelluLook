@@ -3,6 +3,9 @@ package com.wifind.app.ui.screens.spots
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -86,6 +89,10 @@ fun CampusMap(
         controller.map = mapView
         if (hasLocationPermission(context)) {
             val overlay = MyLocationNewOverlay(GpsMyLocationProvider(context), mapView)
+            val dot = locationDot(context)
+            overlay.setDirectionArrow(dot, dot)
+            @Suppress("DEPRECATION")
+            overlay.setPersonHotspot(dot.width / 2f, dot.height / 2f)
             overlay.enableMyLocation()
             mapView.overlays.add(overlay)
             controller.myLocation = overlay
@@ -148,6 +155,22 @@ fun CampusMap(
 
 private fun pinIcon(context: Context, color: Int): Drawable? =
     ContextCompat.getDrawable(context, R.drawable.ic_map_pin)?.mutate()?.apply { setTint(color) }
+
+private fun locationDot(context: Context): Bitmap {
+    val density = context.resources.displayMetrics.density
+    val size = (22 * density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val c = size / 2f
+    paint.color = android.graphics.Color.argb(60, 0, 0, 0)
+    canvas.drawCircle(c, c + density, c - density, paint)
+    paint.color = android.graphics.Color.WHITE
+    canvas.drawCircle(c, c, c - 2 * density, paint)
+    paint.color = android.graphics.Color.rgb(26, 115, 232)
+    canvas.drawCircle(c, c, c - 5 * density, paint)
+    return bitmap
+}
 
 private fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
