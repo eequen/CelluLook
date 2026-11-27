@@ -223,4 +223,65 @@ private fun ComparisonTable(stats: List<CarrierStats>, modifier: Modifier = Modi
             Cell("Metric", header = true, weight = 1.6f)
             stats.forEach { Cell(it.carrier.label, header = true, weight = 1f) }
         }
-        rows.forEach { (label,
+        rows.forEach { (label, values) ->
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                Cell(label, header = false, weight = 1.6f)
+                values.forEach { Cell(it ?: "-", header = false, weight = 1f) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Cell(text: String, header: Boolean, weight: Float) {
+    Box(
+        Modifier
+            .weight(weight)
+            .fillMaxHeight()
+            .heightIn(min = if (header) 52.dp else 56.dp)
+            .border(0.5.dp, WiFindPalette.cardBorder)
+            .padding(6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = if (header) WiFindType.cardTitle else WiFindType.cardSubtitle,
+            color = WiFindPalette.ink,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun InfoCard(icon: Painter, title: String, body: String?, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .wiCard()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = WiFindPalette.ink, modifier = Modifier.size(26.dp))
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, style = WiFindType.cardTitle, color = WiFindPalette.ink)
+            if (body != null) Text(body, style = WiFindType.cardSubtitle, color = WiFindPalette.ink)
+        }
+    }
+}
+
+private fun fmt(pattern: String, v: Double) = String.format(Locale.US, pattern, v)
+
+private fun formatTestedAt(epochMs: Long): String {
+    val time = SimpleDateFormat("h:mm a", Locale.US).format(Date(epochMs))
+    val then = Calendar.getInstance().apply { timeInMillis = epochMs }
+    val now = Calendar.getInstance()
+    fun sameDay(a: Calendar, b: Calendar) =
+        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    val yesterday = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    return when {
+        sameDay(then, now) -> "Today, $time"
+        sameDay(then, yesterday) -> "Yesterday, $time"
+        else -> SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(epochMs))
+    }
+}
