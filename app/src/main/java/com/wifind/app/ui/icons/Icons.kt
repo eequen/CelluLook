@@ -11,17 +11,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import com.wifind.app.R
 
-/**
- * Single mapping layer between screens and raw drawables (UI_SPEC §2):
- * screens never reference `R.drawable` directly.
- *
- * Icons the team supplied live in `res/drawable-nodpi/`. Where an asset is
- * missing, the closest Material icon is used and marked `// TODO: replace
- * with team icon`.
- */
 object AppIcons {
-
-    // --- Team-provided assets ---
 
     @Composable
     fun logo(): Painter = painterResource(R.drawable.ic_wifind_logo)
@@ -34,9 +24,6 @@ object AppIcons {
 
     @Composable
     fun navCompare(): Painter = painterResource(R.drawable.ic_nav_compare)
-
-    @Composable
-    fun navReports(): Painter = painterResource(R.drawable.ic_nav_reports)
 
     @Composable
     fun settings(): Painter = painterResource(R.drawable.ic_settings)
@@ -65,17 +52,18 @@ object AppIcons {
     @Composable
     fun lightbulb(): Painter = painterResource(R.drawable.ic_lightbulb)
 
-    // --- Material stand-ins for assets the team has not supplied yet ---
+    @Composable
+    fun homeBanner(): Painter = painterResource(R.drawable.home_banner)
 
     @Composable
-    fun checkCircle(): Painter = rememberVectorPainter(Icons.Filled.CheckCircle) // TODO: replace with team icon (ic_check_circle)
+    fun checkCircle(): Painter = rememberVectorPainter(Icons.Filled.CheckCircle)
 
     @Composable
-    fun search(): Painter = rememberVectorPainter(Icons.Filled.Search) // TODO: replace with team icon (ic_search)
+    fun search(): Painter = rememberVectorPainter(Icons.Filled.Search)
 
     @Composable
-    fun chevronRight(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.KeyboardArrowRight) // TODO: replace with team icon (ic_chevron_right)
+    fun chevronRight(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.KeyboardArrowRight)
 
     @Composable
-    fun chevronDown(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowDown) // TODO: replace with team icon (ic_chevron_down)
+    fun chevronDown(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowDown)
 }

@@ -6,7 +6,6 @@
     <string name="nav_home">Home</string>
     <string name="nav_spots">Spots</string>
     <string name="nav_compare">Compare</string>
-    <string name="nav_reports">Reports</string>
 
     <!-- Header gear and back arrow content descriptions -->
     <string name="settings_title">Settings</string>
