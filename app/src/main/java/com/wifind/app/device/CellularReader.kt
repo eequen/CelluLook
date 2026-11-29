@@ -27,7 +27,8 @@ class CellularReader(private val context: Context) {
             } else {
                 base
             }
-            val op = (tm.networkOperatorName ?: tm.simOperatorName)?.ifBlank { null }
+            val op = tm.networkOperatorName?.ifBlank { null } ?: tm.simOperatorName?.ifBlank { null }
+            val codes = listOfNotNull(tm.networkOperator, tm.simOperator, op)
             val gen = runCatching { genOf(tm.dataNetworkType) }.getOrDefault(NetworkGen.UNKNOWN)
             val signal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 runCatching { tm.signalStrength }.getOrNull()
@@ -35,7 +36,9 @@ class CellularReader(private val context: Context) {
                 null
             }
             CellularSnapshot(
-                carrier = matchCarrier(op),
+                carrier = matchCarrier(op).takeIf { it != Carrier.UNKNOWN }
+                    ?: codes.firstNotNullOfOrNull { carrierFromCode(it) }
+                    ?: Carrier.UNKNOWN,
                 networkGen = gen,
                 dbm = signal?.let { extractDbm(it) },
                 operatorName = op
@@ -52,6 +55,17 @@ class CellularReader(private val context: Context) {
             "smart" in n || "tnt" in n || "talk n text" in n || "sun" in n -> Carrier.SMART
             "dito" in n -> Carrier.DITO
             else -> Carrier.UNKNOWN
+        }
+    }
+
+    private fun carrierFromCode(code: String): Carrier? {
+        val digits = code.filter { it.isDigit() }
+        if (digits.length < 5 || !digits.startsWith("515")) return null
+        return when (digits.substring(3).trimStart('0').ifEmpty { "0" }.toInt()) {
+            1, 2 -> Carrier.GLOBE
+            3, 5, 18 -> Carrier.SMART
+            66 -> Carrier.DITO
+            else -> null
         }
     }
 
