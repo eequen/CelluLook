@@ -1,0 +1,64 @@
+package com.wifind.app.ui.screens.spots
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Transport
+import com.wifind.app.device.ConnectionStatus
+import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.NetworkMonitor
+import com.wifind.app.device.TestResult
+import com.wifind.app.ui.state.SharedState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface SpotsPanel {
+    data object Connection : SpotsPanel
+    data object Testing : SpotsPanel
+    data class Results(val result: TestResult) : SpotsPanel
+    data class Spot(val spotId: String) : SpotsPanel
+}
+
+class SpotsViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val tester = ConnectionTester(app)
+
+    val status: StateFlow<ConnectionStatus> = NetworkMonitor(app).transportFlow()
+        .map { tester.status(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tester.status(Transport.UNKNOWN))
+
+    private val _panel = MutableStateFlow<SpotsPanel>(SpotsPanel.Connection)
+    val panel: StateFlow<SpotsPanel> = _panel.asStateFlow()
+
+    private val _filter = MutableStateFlow<Purpose?>(null)
+    val filter: StateFlow<Purpose?> = _filter.asStateFlow()
+
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    fun setFilter(p: Purpose?) { _filter.value = p }
+    fun setQuery(q: String) { _query.value = q }
+
+    fun selectSpot(id: String) {
+        if (_panel.value is SpotsPanel.Testing) return
+        _panel.value = SpotsPanel.Spot(id)
+    }
+
+    fun backToConnection() { _panel.value = SpotsPanel.Connection }
+
+    fun runTest() {
+        if (_panel.value is SpotsPanel.Testing) return
+        _panel.value = SpotsPanel.Testing
+        viewModelScope.launch {
+            val result = tester.run()
+            SharedState.lastTest.value = result
+            _panel.value = SpotsPanel.Results(result)
+        }
+    }
+}
