@@ -31,11 +31,6 @@ import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 
-/**
- * BottomNavBar: four items (Home, Spots, Compare, Reports), icon above label,
- * rounded `navSelected` pill behind the selected item, sitting on a 1 dp navy
- * line (UI_SPEC §4.2).
- */
 @Composable
 fun BottomNavBar(
     currentRoute: String?,
@@ -76,13 +71,6 @@ fun BottomNavBar(
                 selected = currentRoute == Routes.COMPARE,
                 onClick = onNavigate,
             )
-            NavItem(
-                route = Routes.REPORTS,
-                painter = AppIcons.navReports(),
-                label = stringResource(R.string.nav_reports),
-                selected = currentRoute == Routes.REPORTS,
-                onClick = onNavigate,
-            )
         }
     }
 }
@@ -101,7 +89,7 @@ private fun NavItem(
             .clip(RoundedCornerShape(WiFindDimens.navPillRadius))
             .background(if (selected) WiFindPalette.navSelected else Color.Transparent)
             .clickable { onClick(route) }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
     ) {
         Image(
             painter = painter,

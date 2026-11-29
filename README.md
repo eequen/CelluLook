@@ -11,51 +11,50 @@ A student-powered connectivity map for Android.
 - Kotlin, Jetpack Compose, Material 3
 - WifiManager / TelephonyManager / ConnectivityManager + NetworkCallback
 - OkHttp (download speed + latency test)
-- Firebase Firestore (offline persistence) + Firebase Anonymous Auth
-- WorkManager (queued report sync)
-- Room (local queue for offline reports)
+- Firebase Firestore (offline cache; reports made offline upload automatically) + Firebase Anonymous Auth
+- osmdroid (OpenStreetMap campus map, no API key)
 
 ## Folder Structure
 ```
 app/src/main/java/com/wifind/app/
-├── MainActivity.kt
-├── WiFindApp.kt
+├── MainActivity.kt          # asks for permissions, hosts the nav graph
+├── WiFindApp.kt             # Firebase + map setup
 ├── data/
-│   ├── model/        # Spot, ConnectivityReport, enums
-│   ├── local/        # Room DB, QueuedReport, SeedSpots
-│   ├── remote/       # Firestore + Auth data sources
-│   ├── repository/   # Spot/Report/Connectivity repositories
-│   └── worker/       # SyncReportsWorker (WorkManager)
-├── device/           # WifiReader, CellularReader, NetworkMonitor, SpeedTestRunner
+│   ├── model/               # Spot, ConnectivityReport, Purpose/Carrier enums
+│   └── repository/          # WiFindRepository (Firestore), SpotStats (ratings math)
+├── device/                  # Wi-Fi, cellular, network monitor, speed test, location
 ├── ui/
-│   ├── theme/        # Color, Type, Theme
-│   ├── navigation/   # Routes, NavGraph
-│   ├── screens/      # spots/, report/, compare/
-│   ├── components/   # FreshnessBadge, RatingBars, etc.
-│   └── viewmodel/    # SpotsViewModel, ReportViewModel, etc.
-└── util/             # Constants, Freshness, Permissions
+│   ├── theme/               # Color, Type, Dimens, Theme
+│   ├── navigation/          # Routes, NavGraph (Home, Spots, Compare tabs)
+│   ├── screens/             # home/, spots/, rate/, compare/, settings/
+│   ├── components/          # AppHeader, BottomNavBar, SpotCard, buttons, fields
+│   ├── icons/               # AppIcons (team icons + banner)
+│   └── state/               # SharedState (last test, spot to compare)
+└── util/                    # Constants, Freshness, Permissions
 ```
 
-## Setup (Day 1)
-1. Open this folder in Android Studio (Gradle wrapper `8.14.3` is included).
-2. Add `app/google-services.json` from the Firebase console (Android app id:
-   `com.wifind.app`). The file is gitignored — each dev uses their own.
-   The build fails without it (google-services plugin), which is expected.
-3. Enable Firestore + Anonymous Auth in the Firebase console.
-4. For terminal builds, set `JAVA_HOME` to a JDK 17+ (e.g. Android Studio's
-   `jbr/` or an Adoptium 17 install); `java` is not on `PATH` by default.
-5. Run on a physical device (emulators cannot provide real signal data).
+## How the data works
+- Students add spots themselves: Spots → Test my connection → Add Location →
+  type a location name, rate the tasks they tried, Submit.
+- Typing an existing name (any letter case) adds the rating to that spot.
+  A name that is one or two letters off ("Libary") shows "Did you mean
+  Library?". A new name creates a spot at the phone's current location
+  (its map pin); the app warns first if location is off.
+- Ratings, "Best for …", and the carrier table count only the last 30 days
+  (`Constants.RATING_WINDOW_DAYS`), because campus signal changes.
+- When the phone can't read the carrier or network type, the Rate screen asks
+  the student to pick Globe/Smart/DITO and 3G/4G/5G.
+- Firestore collections: `spots` and `reports`. Ratings, "Best for …",
+  recommended order, and the carrier table are computed in the app
+  (`SpotStats`), so there is no fake data anywhere.
+- Security rules: `firestore.rules` (paste into the Firebase console).
 
 ## Permissions
 - INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE
 - ACCESS_FINE_LOCATION (required to read Wi-Fi SSID/BSSID)
 - READ_PHONE_STATE (carrier / signal; degrade gracefully on dual-SIM)
 
-## Development Plan
-- Day 1: setup, Firebase, anonymous auth, scope freeze
-- Day 2: Wi-Fi + cellular retrieval + permissions
-- Day 3: report form + Firestore save
-- Day 4: spots list + ratings + purpose filters
-- Day 5: speed/latency test + carrier comparison
-- Day 6: offline mode + background sync
-- Day 7: field testing + seed spots + demo prep
+## Tests
+- `app/src/test/.../SpotStatsTest.kt`: ratings math, 30-day window, typo matching.
+- Run with **Gradle → app → Tasks → verification → testDebugUnitTest**, or
+  `./gradlew testDebugUnitTest`.

@@ -15,7 +15,8 @@ This is a course project (CS 312: Mobile Computing, BatStateU Alangilan) with a 
 - Device and network APIs: `WifiManager` (SSID, access point ID, signal strength), `TelephonyManager` and `SignalStrength` (carrier, network type, cellular signal), `ConnectivityManager` with `NetworkCallback` (online status, Wi-Fi/mobile data changes)
 - Speed and latency test: OkHttp
 - Backend: Firebase Firestore (shared reports, offline persistence) and Firebase Anonymous Authentication
-- Background sync: WorkManager
+- Offline queue: Firestore's built-in offline cache (reports written offline upload when the connection returns)
+- Map: osmdroid (OpenStreetMap tiles, no API key)
 
 Ask before adding any new library or backend service.
 
@@ -40,7 +41,7 @@ Out of scope (Future Work, do not implement):
 ## Hard constraints
 
 - **Android only.**
-- **No GPS-based location.** Spots come from a predefined campus spot list matched with Wi-Fi access point identifiers, because GPS is unreliable indoors.
+- **Location is used only to pin a new spot on the map.** Students add spots by name; the same name reuses the spot, and Wi-Fi access point identifiers are saved with it. GPS is not used to guess where a student is.
 - **Anonymous use.** Use Firebase Anonymous Authentication only.
 - **Test on physical devices.** Emulators cannot provide real signal data. Never ship fake or hard-coded signal values in app code. Use fakes only in unit tests.
 - **Manual input fallback** must exist when a device cannot provide signal or carrier details (some devices and dual-SIM phones report limited info).
@@ -57,7 +58,6 @@ Request runtime permissions with a clear explanation, and handle denial graceful
 - Reading Wi-Fi scan results on Android 10 and higher needs `ACCESS_FINE_LOCATION` (when targeting API 29+) and location services turned on. Without them the call fails with a `SecurityException`.
 - Wi-Fi scans are throttled: foreground apps can scan four times per 2 minutes on Android 9 and higher. Do not scan in loops.
 - Firestore offline persistence is enabled by default on Android. When the same document is changed offline by multiple devices, last write wins. Getting a specific document that is not cached while offline returns an error, so handle it.
-- WorkManager respects Doze and other power-saving features. Use constraints (network connected) for upload work.
 
 ## Suggested architecture (proposed, adjust if the team agrees)
 
@@ -65,7 +65,6 @@ Request runtime permissions with a clear explanation, and handle denial graceful
 - `data/device`: wrappers around `WifiManager`, `TelephonyManager`, and `ConnectivityManager` behind interfaces, so ViewModels can be tested with fakes.
 - `data/network`: OkHttp speed and latency test.
 - `data/remote`: Firestore reads and writes.
-- `work`: WorkManager workers for syncing queued reports.
 - `ui`: screens for spot selection, report form and rating, spots list, and spot detail with carrier comparison.
 
 Suggested Firestore structure (proposed): `spots/{spotId}` for the predefined list, and `reports/{reportId}` with `spotId`, `purposeRatings`, `carrier`, `networkType`, `signalStrength`, `wifiSsid`, `accessPointId`, `downloadMbps`, `latencyMs`, `createdAt` (server timestamp). Compute averages and "best carrier" in the app or in a repository, and keep documents small.

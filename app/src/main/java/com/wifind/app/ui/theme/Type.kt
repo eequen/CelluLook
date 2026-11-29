@@ -12,11 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.wifind.app.R
 
-/**
- * Inter, bundled as a variable font in `res/font/inter.ttf` (UI_SPEC §3:
- * "Font: Inter"). One [Font] entry per weight so the `wght` axis is applied
- * explicitly on every API level we support (minSdk 26).
- */
 private fun inter(weight: FontWeight, axisValue: Int) = Font(
     resId = R.font.inter,
     weight = weight,
@@ -30,17 +25,14 @@ val WiFindFontFamily = FontFamily(
     inter(FontWeight.Bold, 700),
 )
 
-/** Type scale from UI_SPEC §3 (approx.). */
 object WiFindType {
-    /** Screen title, 20 sp bold. */
     val screenTitle = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
     )
 
-    /** Section heading ("Find a good spot", "Recommended Spots"), 17 sp bold. */
     val sectionHeading = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
@@ -48,15 +40,13 @@ object WiFindType {
         lineHeight = 22.sp,
     )
 
-    /** Card title, 16 sp bold. */
     val cardTitle = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
+        fontSize = 15.sp,
+        lineHeight = 19.sp,
     )
 
-    /** Card subtitle, 12 sp regular. */
     val cardSubtitle = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Normal,
@@ -64,44 +54,32 @@ object WiFindType {
         lineHeight = 16.sp,
     )
 
-    /** Input text and one-line body copy (search field, info-card line), 14 sp regular. */
-    val bodyText = TextStyle(
-        fontFamily = WiFindFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
-    )
-
-    /** Rating ("4.5/5"), 16 sp bold. */
     val rating = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
+        fontSize = 15.sp,
+        lineHeight = 19.sp,
     )
 
-    /** Filter-chip label, 13 sp. */
     val chipLabel = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
     )
 
-    /** Bottom-nav label, 11 sp. */
     val navLabel = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
     )
 
-    /** Button label, 17 sp bold. */
     val buttonLabel = TextStyle(
         fontFamily = WiFindFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 17.sp,
-        lineHeight = 22.sp,
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
     )
 }
 
@@ -109,10 +87,6 @@ private fun TextStyle.inter() = copy(fontFamily = WiFindFontFamily)
 
 private val defaults = Typography()
 
-/**
- * MaterialTheme typography: every slot uses Inter, and the slots the app
- * actually draws text with carry the exact scale from UI_SPEC §3.
- */
 val WiFindTypography = Typography(
     displayLarge = defaults.displayLarge.inter(),
     displayMedium = defaults.displayMedium.inter(),
