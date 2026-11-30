@@ -174,7 +174,16 @@ object WiFindRepository {
             return@withContext null
         }
         val idToken = account.idToken ?: return@withContext null
-        linkOrSignInWithGoogle(idToken)
+        val user = linkOrSignInWithGoogle(idToken)
+        // Force a fresh token so the security rules see the Google account (not "anonymous")
+        if (user != null) {
+            try {
+                Tasks.await(user.getIdToken(true))
+            } catch (e: Exception) {
+                Log.w(TAG, "Token refresh after sign-in failed", e)
+            }
+        }
+        user
     }
 
     /** Link Google credential to current (anonymous) user, or sign in if no current user. */

@@ -31,9 +31,11 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -95,6 +97,8 @@ import kotlin.math.roundToInt
 fun SpotsScreen(
     onAddLocation: () -> Unit,
     onCompareSpot: (String) -> Unit,
+    isGuest: Boolean = false,
+    onSignIn: () -> Unit = {},
     vm: SpotsViewModel = viewModel(),
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
@@ -124,6 +128,33 @@ fun SpotsScreen(
         } else {
             permissionLauncher.launch(missing.toTypedArray())
         }
+    }
+
+    // Guests can browse, but only Google users can rate (see firestore.rules).
+    var showSignInPrompt by remember { mutableStateOf(false) }
+    val guardedTest: () -> Unit = {
+        if (isGuest) showSignInPrompt = true else vm.runTest()
+    }
+    val guardedAddLocation: () -> Unit = {
+        if (isGuest) showSignInPrompt = true else onAddLocation()
+    }
+    if (showSignInPrompt) {
+        AlertDialog(
+            onDismissRequest = { showSignInPrompt = false },
+            title = { Text(stringResource(R.string.sign_in_to_rate_title)) },
+            text = { Text(stringResource(R.string.sign_in_to_rate_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignInPrompt = false
+                    onSignIn()
+                }) { Text(stringResource(R.string.sign_in_with_google)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignInPrompt = false }) {
+                    Text(stringResource(R.string.not_now))
+                }
+            },
+        )
     }
 
     val focusId by SharedState.spotsFocusId.collectAsState()
@@ -237,7 +268,7 @@ fun SpotsScreen(
                             when (val p = panel) {
                                 SpotsPanel.Connection -> ConnectionPanel(
                                     status, testing = false, missingAccess = missing.isNotEmpty(),
-                                    onAllow = onAllow, onTest = vm::runTest,
+                                    onAllow = onAllow, onTest = guardedTest,
                                     locationAccuracy = locationAccuracy,
                                 )
                                 SpotsPanel.Testing -> ConnectionPanel(
@@ -248,14 +279,14 @@ fun SpotsScreen(
                                 is SpotsPanel.Results -> ResultsPanel(
                                     result = p.result,
                                     onBack = vm::backToConnection,
-                                    onAddLocation = onAddLocation,
+                                    onAddLocation = guardedAddLocation,
                                 )
                                 is SpotsPanel.Spot -> {
                                     val s = summaries.firstOrNull { it.spot.id == p.spotId }
                                     if (s == null) {
                                         ConnectionPanel(
                                             status, testing = false, missingAccess = missing.isNotEmpty(),
-                                            onAllow = onAllow, onTest = vm::runTest,
+                                            onAllow = onAllow, onTest = guardedTest,
                                             locationAccuracy = locationAccuracy,
                                         )
                                     } else {

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,18 @@ fun WiFindNavGraph() {
     val scope = rememberCoroutineScope()
     var signInPending by remember { mutableStateOf(false) }
     var guestPending by remember { mutableStateOf(false) }
+    // True while the current user is a guest (anonymous account). Kept in sync with Firebase.
+    var isGuest by remember {
+        mutableStateOf(FirebaseAuth.getInstance().currentUser?.isAnonymous ?: true)
+    }
+    DisposableEffect(Unit) {
+        val auth = FirebaseAuth.getInstance()
+        val listener = FirebaseAuth.IdTokenListener { a ->
+            isGuest = a.currentUser?.isAnonymous ?: true
+        }
+        auth.addIdTokenListener(listener)
+        onDispose { auth.removeIdTokenListener(listener) }
+    }
     // Name from the Google account, used to pre-fill the name form
     var prefillFirstName by remember { mutableStateOf("") }
     var prefillLastName by remember { mutableStateOf("") }
@@ -104,12 +117,18 @@ fun WiFindNavGraph() {
                 val user = WiFindRepository.completeGoogleSignIn(result.data)
                 if (user != null) {
                     SessionPrefs.setGuestChosen(context, false)
+                    isGuest = false
+                    // Signed in from the landing screen, or from inside the app (Spots or Profile)?
+                    val fromLanding = nav.currentDestination?.route == Routes.LANDING
                     val savedName = WiFindRepository.getUserName(user.uid)
                     if (!savedName.isNullOrBlank()) {
-                        // Returning user: the name is already saved, go straight to Home
-                        nav.navigate(Routes.HOME) {
-                            popUpTo(Routes.LANDING) { inclusive = true }
-                            launchSingleTop = true
+                        // Returning user: the name is already saved.
+                        // From the landing screen go to Home; otherwise stay on the current screen.
+                        if (fromLanding) {
+                            nav.navigate(Routes.HOME) {
+                                popUpTo(Routes.LANDING) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
                     } else {
                         // First time: split the Google name into first and last name
@@ -126,6 +145,15 @@ fun WiFindNavGraph() {
                     }
                 }
             }
+        }
+    }
+
+    // Opens the Google account picker (used by Landing, Spots and Profile)
+    val startGoogleSignIn: () -> Unit = {
+        val intent = WiFindRepository.googleSignInIntent()
+        if (intent != null) {
+            signInPending = true
+            signInLauncher.launch(intent)
         }
     }
 
@@ -169,13 +197,7 @@ fun WiFindNavGraph() {
             // Auth flow
             composable(Routes.LANDING) {
                 LandingScreen(
-                    onGoogleSignIn = {
-                        val intent = WiFindRepository.googleSignInIntent()
-                        if (intent != null) {
-                            signInPending = true
-                            signInLauncher.launch(intent)
-                        }
-                    },
+                    onGoogleSignIn = startGoogleSignIn,
                     googleSignInPending = signInPending,
                     guestPending = guestPending,
                     onGuest = {
@@ -247,6 +269,8 @@ fun WiFindNavGraph() {
                 SpotsScreen(
                     onAddLocation = { nav.navigate(Routes.RATE) },
                     onCompareSpot = { id -> nav.openCompareFor(id) },
+                    isGuest = isGuest,
+                    onSignIn = startGoogleSignIn,
                 )
             }
             composable(Routes.COMPARE) {
@@ -257,6 +281,8 @@ fun WiFindNavGraph() {
                     onHistoryClick = { nav.navigate(Routes.HISTORY) },
                     onSettingsClick = { nav.navigate(Routes.SETTINGS_IN_PROFILE) },
                     onAboutClick = { nav.navigate(Routes.ABOUT) },
+                    isGuest = isGuest,
+                    onSignIn = startGoogleSignIn,
                     onLogoutClick = {
                         // Sign out first, then go to the landing screen and clear the whole back stack
                         scope.launch {

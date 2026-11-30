@@ -99,8 +99,12 @@
     <string name="profile_settings">Settings</string>
     <string name="profile_about">About CelluLook</string>
     <string name="profile_logout">Log out</string>
-    <string name="profile_anonymous">Anonymous user</string>
-    <string name="profile_anon_hint">Sign in with Google to keep your ratings across devices</string>
+    <string name="profile_anonymous">Guest</string>
+    <string name="profile_anon_hint">Sign in with Google to rate spots and keep your ratings across devices</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_to_rate_title">Sign in to rate</string>
+    <string name="sign_in_to_rate_message">Sign in with Google to rate this spot.</string>
+    <string name="not_now">Not now</string>
     <string name="profile_name">%1$s</string>
     <string name="history_title">My Ratings</string>
     <string name="history_empty">You haven\'t submitted any ratings yet.</string>

@@ -56,10 +56,12 @@ fun ProfileScreen(
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onNameChange: (String) -> Unit,
+    isGuest: Boolean = false,
+    onSignIn: () -> Unit = {},
 ) {
     val uid = FirebaseAuthHelper.currentUid() ?: ""
     var userName by remember { mutableStateOf<String?>(null) }
-    val isAnon = userName.isNullOrEmpty()
+    val isAnon = isGuest
 
     LaunchedEffect(uid) {
         if (uid.isNotBlank()) {
@@ -130,6 +132,15 @@ fun ProfileScreen(
                         Icon(Icons.Filled.Edit, contentDescription = "Edit name", tint = WiFindPalette.navy, modifier = Modifier.size(22.dp))
                     }
                 }
+            }
+
+            // Guests need a Google account to rate spots
+            if (isGuest) {
+                PrimaryButton(
+                    text = stringResource(R.string.sign_in_with_google),
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             // Menu items
