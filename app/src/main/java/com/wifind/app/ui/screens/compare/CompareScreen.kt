@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
@@ -47,12 +46,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wifind.app.R
-import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.repository.CarrierStats
 import com.wifind.app.data.repository.SpotStats
 import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.ui.components.ScreenTitle
+import com.wifind.app.ui.components.ratingLabel
 import com.wifind.app.ui.components.wiCard
 import com.wifind.app.ui.icons.AppIcons
 import com.wifind.app.ui.state.SharedState
@@ -69,7 +68,6 @@ fun CompareScreen() {
     val summaries by WiFindRepository.summaries.collectAsState()
     val selectedId by SharedState.compareSpotId.collectAsState()
     var purpose by rememberSaveable { mutableStateOf<Purpose?>(null) }
-    var carrierFilter by rememberSaveable { mutableStateOf<Carrier?>(null) }
 
     val selected = summaries.firstOrNull { it.spot.id == selectedId }
     val reports = selected?.reports.orEmpty()
@@ -95,16 +93,8 @@ fun CompareScreen() {
         LocationDropdown(
             names = summaries.sortedBy { it.spot.name }.map { it.spot.id to it.spot.name },
             selectedName = selected?.spot?.name,
-            selectedDetail = selected?.let { "${it.reportCount} test${if (it.reportCount == 1) "" else "s"}" },
+            selectedDetail = selected?.let { "${it.reportCount} mobile data test${if (it.reportCount == 1) "" else "s"}" },
             onPick = { SharedState.compareSpotId.value = it },
-            modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
-        )
-        Spacer(Modifier.height(14.dp))
-
-        // Carrier filter chips
-        CarrierFilterChips(
-            selected = carrierFilter,
-            onSelect = { carrierFilter = it },
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
         )
         Spacer(Modifier.height(14.dp))
@@ -121,9 +111,7 @@ fun CompareScreen() {
         }
         Spacer(Modifier.height(18.dp))
 
-        // Filter stats by carrier if selected
-        val filteredStats = if (carrierFilter == null) stats else stats.filter { it.carrier == carrierFilter }
-        ComparisonTable(filteredStats, Modifier.padding(horizontal = WiFindDimens.screenHPadding))
+        ComparisonTable(stats, Modifier.padding(horizontal = WiFindDimens.screenHPadding))
         Spacer(Modifier.height(16.dp))
 
         InfoCard(
@@ -155,47 +143,6 @@ fun CompareScreen() {
             color = WiFindPalette.cardBorder,
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
         )
-    }
-}
-
-@Composable
-private fun CarrierFilterChips(
-    selected: Carrier?,
-    onSelect: (Carrier?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val chips: List<Pair<Carrier?, String>> = listOf(
-        null to stringResource(R.string.spots_filter_carrier_all),
-        Carrier.GLOBE to stringResource(R.string.spots_filter_carrier_globe),
-        Carrier.SMART to stringResource(R.string.spots_filter_carrier_smart),
-        Carrier.DITO to stringResource(R.string.spots_filter_carrier_dito),
-    )
-
-    Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        chips.forEach { (carrier, label) ->
-            val isSel = carrier == selected
-            Box(
-                Modifier
-                    .clickable { onSelect(carrier) }
-                    .background(
-                        if (isSel) WiFindPalette.navy else WiFindPalette.surface,
-                        RoundedCornerShape(20.dp)
-                    )
-                    .border(if (isSel) 0.dp else 1.dp, if (isSel) Color.Transparent else WiFindPalette.cardBorder, RoundedCornerShape(20.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    label,
-                    style = WiFindType.chipLabel,
-                    color = if (isSel) WiFindPalette.onNavy else WiFindPalette.ink,
-                    fontWeight = if (isSel) FontWeight.Medium else FontWeight.Normal,
-                )
-            }
-        }
     }
 }
 
@@ -270,6 +217,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ComparisonTable(stats: List<CarrierStats>, modifier: Modifier = Modifier) {
     val rows = listOf(
+        stringResource(R.string.compare_avg_rating) to stats.map { s -> s.avgRating?.let { ratingLabel(it) } },
         "Download Speed\n(Mbps)" to stats.map { s -> s.avgDownloadMbps?.let { fmt("%.1f", it) } },
         "Latency (ms)" to stats.map { s -> s.avgLatencyMs?.let { fmt("%.0f", it) } },
         "Signal Strength\n(dBm)" to stats.map { s -> s.avgSignalDbm?.let { fmt("%.0f", it) } },

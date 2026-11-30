@@ -4,16 +4,13 @@
     android:height="32dp"
     android:viewportWidth="24"
     android:viewportHeight="32">
-    <!-- Pin shadow -->
-    <path
-        android:fillColor="#33000000"
-        android:pathData="M12,1C5.4,1 0,6.4 0,13c0,9.6 10.5,18 11.2,18.7c0.3,0.3 0.8,0.3 1.1,0C14.5,29.6 24,21.6 24,13C24,6.4 18.6,1 12,1zM12,3.5c5.2,0 9.5,4.3 9.5,9.5c0,5.3 -6.5,12.2 -8.6,13.8c-0.2,0.2 -0.5,0.2 -0.7,0C9,18.7 3,12 3,13C3,7.7 7.3,3.5 12,3.5z" />
-    <!-- Pin body (rating color applied at runtime via tint) -->
+    <!--
+        One path with evenOdd fill: the inner circle is cut out, so the map shows
+        through it. The tip touches the bottom edge to stay on the exact location.
+        The rating color is applied at runtime with a tint.
+    -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,1C5.4,1 0,6.4 0,13c0,9.6 10.5,18 11.2,18.7c0.3,0.3 0.8,0.3 1.1,0C14.5,29.6 24,21.6 24,13C24,6.4 18.6,1 12,1z" />
-    <!-- Transparent hole in center -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M12,5.5C8.7,5.5 6,8.2 6,11.5c0,3.7 4.5,9.3 5.5,10.4c0.2,0.2 0.5,0.2 0.7,0C16.5,20.8 21,15.2 21,11.5C21,8.2 18.3,5.5 12,5.5z" />
+        android:fillType="evenOdd"
+        android:pathData="M12,1C5.9,1 1,5.9 1,12C1,20.5 12,32 12,32C12,32 23,20.5 23,12C23,5.9 18.1,1 12,1Z M12,7a5,5 0,1 1,0 10a5,5 0,1 1,0 -10Z" />
 </vector>

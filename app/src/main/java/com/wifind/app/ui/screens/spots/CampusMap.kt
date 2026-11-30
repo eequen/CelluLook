@@ -29,6 +29,7 @@ import com.wifind.app.ui.components.ratingColor
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.util.Constants
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -47,7 +48,7 @@ class CampusMapController {
     fun locate() {
         val here = myLocation?.myLocation
         val target = here ?: GeoPoint(Constants.CAMPUS_LAT, Constants.CAMPUS_LON)
-        map?.controller?.animateTo(target, Constants.CAMPUS_ZOOM, 600L)
+        map?.controller?.animateTo(target, Constants.CAMPUS_ZOOM + 1, 600L)
     }
 
     fun focus(lat: Double, lon: Double) {
@@ -64,6 +65,7 @@ fun CampusMap(
     controller: CampusMapController,
     onSpotClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    locationAllowed: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -78,11 +80,22 @@ fun CampusMap(
             maxZoomLevel = 20.0
             this.controller.setZoom(Constants.CAMPUS_ZOOM)
             this.controller.setCenter(GeoPoint(Constants.CAMPUS_LAT, Constants.CAMPUS_LON))
+            // Once the map has a size, zoom so the campus fills the view (not too far out)
+            addOnFirstLayoutListener { _, _, _, _, _ ->
+                val lats = Constants.CAMPUS_OUTLINE.map { it.first }
+                val lons = Constants.CAMPUS_OUTLINE.map { it.second }
+                val box = BoundingBox(lats.maxOrNull()!!, lons.maxOrNull()!!, lats.minOrNull()!!, lons.minOrNull()!!)
+                zoomToBoundingBox(box, false, (12 * context.resources.displayMetrics.density).toInt())
+            }
             overlays.add(
                 Polyline(this).apply {
                     setPoints(Constants.CAMPUS_OUTLINE.map { (lat, lon) -> GeoPoint(lat, lon) })
                     outlinePaint.color = WiFindPalette.navyDark.toArgb()
                     outlinePaint.strokeWidth = 6f
+                    // The border is decoration only: without this, tapping it opens
+                    // osmdroid's default (empty) info bubble
+                    infoWindow = null
+                    setOnClickListener { _, _, _ -> false }
                 }
             )
         }
@@ -90,16 +103,6 @@ fun CampusMap(
 
     DisposableEffect(lifecycle, mapView) {
         controller.map = mapView
-        if (hasLocationPermission(context)) {
-            val overlay = MyLocationNewOverlay(GpsMyLocationProvider(context), mapView)
-            val dot = locationDot(context)
-            overlay.setDirectionArrow(dot, dot)
-            @Suppress("DEPRECATION")
-            overlay.setPersonHotspot(dot.width / 2f, dot.height / 2f)
-            overlay.enableMyLocation()
-            mapView.overlays.add(overlay)
-            controller.myLocation = overlay
-        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
@@ -111,11 +114,33 @@ fun CampusMap(
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
         onDispose {
             lifecycle.removeObserver(observer)
-            controller.myLocation?.disableMyLocation()
-            controller.myLocation = null
             controller.map = null
             mapView.onPause()
             mapView.onDetach()
+        }
+    }
+
+    // Separate effect so the blue dot also appears when permission is granted later
+    DisposableEffect(mapView, locationAllowed) {
+        val overlay = if (locationAllowed || hasLocationPermission(context)) {
+            MyLocationNewOverlay(GpsMyLocationProvider(context), mapView).apply {
+                val dot = locationDot(context)
+                setDirectionArrow(dot, dot)
+                @Suppress("DEPRECATION")
+                setPersonHotspot(dot.width / 2f, dot.height / 2f)
+                // Small blue dot only, no large accuracy circle
+                setDrawAccuracyEnabled(false)
+                enableMyLocation()
+            }
+        } else {
+            null
+        }
+        if (overlay != null) mapView.overlays.add(overlay)
+        controller.myLocation = overlay
+        onDispose {
+            overlay?.disableMyLocation()
+            if (overlay != null) mapView.overlays.remove(overlay)
+            controller.myLocation = null
         }
     }
 

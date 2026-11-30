@@ -33,6 +33,8 @@ data class ConnectivityReport(
     var ratingDownload: Int = 0,
     var ratingBrowsing: Int = 0,
     var createdEpochMs: Long = System.currentTimeMillis(),
+    /** Set when the owner edits the star ratings. 0 = never edited. */
+    var updatedEpochMs: Long = 0L,
     @ServerTimestamp var serverTime: Date? = null,
 ) {
     fun rating(purpose: Purpose): Int = when (purpose) {

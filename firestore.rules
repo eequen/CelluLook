@@ -2,74 +2,125 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ==================== HELPERS ====================
+
+    // Any signed-in user, including guests (guests use an anonymous account).
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Signed in with a real Google account (not anonymous).
+    // Only these users can rate or add spots.
+    function isGoogleUser() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // The field is missing, null, or a number.
+    function optNumber(d, key) {
+      return d.get(key, null) == null || d.get(key, null) is number;
+    }
+
+    // A rating is 0 (not tried) up to 5 stars.
+    function validRating(d, key) {
+      return d.get(key, 0) is int && d.get(key, 0) >= 0 && d.get(key, 0) <= 5;
+    }
+
     // ==================== SPOTS ====================
-    // Students can read all spots (public data)
+    // Read: any signed-in user (guests included).
+    // Write: Google users only. The app creates a spot when a new name is submitted.
     match /spots/{spotId} {
-      allow read: if request.auth != null;
-      // Only backend/admin creates spots (via create-if-not-exists in repo)
-      allow create: if false;
-      allow update: if false;
+      allow read: if signedIn();
+
+      allow create: if isGoogleUser()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.nameKey is string
+        && request.resource.data.createdBy == request.auth.uid
+        && optNumber(request.resource.data, 'lat')
+        && optNumber(request.resource.data, 'lon');
+
+      // Only these fields can change after a spot is created.
+      allow update: if isGoogleUser()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['knownBssids', 'areaId', 'area', 'detail']);
+
       allow delete: if false;
     }
 
     // ==================== REPORTS ====================
-    // Anonymous users can create reports
     match /reports/{reportId} {
-      allow read: if request.auth != null;
-      // Anonymous users can create reports
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['spotId', 'purposeRatings', 'carrier', 'networkType', 'signalStrength', 'wifiSsid', 'accessPointId', 'downloadMbps', 'latencyMs', 'transport', 'createdAt'])
+      allow read: if signedIn();
+
+      allow create: if isGoogleUser()
+        && request.resource.data.uid == request.auth.uid
         && request.resource.data.spotId is string
-        && request.resource.data.purposeRatings is map
+        && request.resource.data.spotId.size() > 0
         && request.resource.data.carrier is string
-        && request.resource.data.networkType is string
-        && request.resource.data.signalStrength is int
-        && request.resource.data.wifiSsid is string
-        && request.resource.data.accessPointId is string
-        && request.resource.data.downloadMbps is float
-        && request.resource.data.latencyMs is int
         && request.resource.data.transport is string
-        && request.resource.data.createdAt == request.time;
-      // Users can update/delete their own reports
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.uid;
+        // Only mobile data tests can be submitted (Wi-Fi is blocked in the app too).
+        && request.resource.data.transport != 'WIFI'
+        && request.resource.data.carrier != 'WIFI'
+        && request.resource.data.createdEpochMs is int
+        && optNumber(request.resource.data, 'downloadMbps')
+        && optNumber(request.resource.data, 'latencyMs')
+        && validRating(request.resource.data, 'ratingStreaming')
+        && validRating(request.resource.data, 'ratingOnlineClasses')
+        && validRating(request.resource.data, 'ratingUpload')
+        && validRating(request.resource.data, 'ratingDownload')
+        && validRating(request.resource.data, 'ratingBrowsing');
+
+      // Users can only edit the ratings of their own reports.
+      allow update: if isGoogleUser()
+        && request.auth.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['ratingStreaming', 'ratingOnlineClasses', 'ratingUpload',
+                       'ratingDownload', 'ratingBrowsing', 'updatedEpochMs'])
+        && request.resource.data.get('updatedEpochMs', 0) is int
+        && validRating(request.resource.data, 'ratingStreaming')
+        && validRating(request.resource.data, 'ratingOnlineClasses')
+        && validRating(request.resource.data, 'ratingUpload')
+        && validRating(request.resource.data, 'ratingDownload')
+        && validRating(request.resource.data, 'ratingBrowsing');
+
+      // Users can delete their own reports.
+      allow delete: if isGoogleUser() && request.auth.uid == resource.data.uid;
     }
 
     // ==================== AREAS ====================
-    // Students can read all areas (public data)
     match /areas/{areaId} {
-      allow read: if request.auth != null;
-      // Signed-in students can create areas (via +New Area in Rate screen)
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['name'])
+      allow read: if signedIn();
+
+      allow create: if isGoogleUser()
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 50
-        && (!request.resource.data.keys().hasAny(['lat', 'lon']) || (request.resource.data.lat is float && request.resource.data.lon is float))
+        && request.resource.data.nameKey is string
         && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt == request.time;
-      // Only creator can update their area
-      allow update: if request.auth != null && request.auth.uid == resource.data.createdBy;
-      // Only creator can delete their area
-      allow delete: if request.auth != null && request.auth.uid == resource.data.createdBy;
+        && optNumber(request.resource.data, 'lat')
+        && optNumber(request.resource.data, 'lon');
+
+      // Only the creator can edit or delete an area.
+      allow update, delete: if isGoogleUser()
+        && request.auth.uid == resource.data.createdBy;
     }
 
     // ==================== USERS ====================
-    // Users can read/write their own profile
+    // Users can only read and write their own profile.
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasAll(['displayName', 'createdAt'])
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 30
-        && request.resource.data.createdAt == request.time;
-      allow update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.displayName is string
-        && request.resource.data.displayName.size() > 0
-        && request.resource.data.displayName.size() <= 30;
-      // User can delete their own account data (not auth)
-      allow delete: if request.auth != null && request.auth.uid == uid;
-    }
+        && request.resource.data.get('firstName', '') is string
+        && request.resource.data.get('lastName', '') is string
+        && request.resource.data.get('firstName', '').size() <= 15
+        && request.resource.data.get('lastName', '').size() <= 14;
 
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
   }
 }

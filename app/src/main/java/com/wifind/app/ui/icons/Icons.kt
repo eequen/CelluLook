@@ -1,9 +1,6 @@
 package com.wifind.app.ui.icons
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
@@ -19,18 +16,6 @@ object AppIcons {
 
     @Composable
     fun logo(): Painter = painterResource(R.drawable.cellulook_logo)
-
-    @Composable
-    fun navHome(): Painter = painterResource(R.drawable.ic_nav_home)
-
-    @Composable
-    fun navSpots(): Painter = painterResource(R.drawable.ic_nav_spots)
-
-    @Composable
-    fun navCompare(): Painter = painterResource(R.drawable.ic_nav_compare)
-
-    @Composable
-    fun settings(): Painter = painterResource(R.drawable.ic_settings)
 
     @Composable
     fun wifi(): Painter = painterResource(R.drawable.ic_wifi)
@@ -54,22 +39,10 @@ object AppIcons {
     fun clock(): Painter = painterResource(R.drawable.ic_clock)
 
     @Composable
-    fun lightbulb(): Painter = painterResource(R.drawable.ic_lightbulb)
-
-    @Composable
     fun homeBanner(): Painter = painterResource(R.drawable.home_banner)
 
     @Composable
-    fun checkCircle(): Painter = rememberVectorPainter(Icons.Filled.CheckCircle)
-
-    @Composable
     fun search(): Painter = rememberVectorPainter(Icons.Filled.Search)
-
-    @Composable
-    fun chevronRight(): Painter = rememberVectorPainter(Icons.AutoMirrored.Filled.KeyboardArrowRight)
-
-    @Composable
-    fun chevronDown(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowDown)
 
     // New bottom nav icons for CelluLook
     @Composable

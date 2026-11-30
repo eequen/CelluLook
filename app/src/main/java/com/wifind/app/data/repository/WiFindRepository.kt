@@ -57,6 +57,8 @@ object WiFindRepository {
     private var spotsListener: ListenerRegistration? = null
     private var reportsListener: ListenerRegistration? = null
     private var areasListener: ListenerRegistration? = null
+    /** The uid the Firestore listeners are currently attached for. */
+    private var listenUid: String? = null
 
     private val _configured = MutableStateFlow(false)
     val isConfigured: StateFlow<Boolean> = _configured.asStateFlow()
@@ -113,11 +115,13 @@ object WiFindRepository {
         // The security rules only allow signed-in users. Re-attach the
         // listeners whenever the uid changes (anonymous -> Google link), so a
         // stale auth token can't leave the screens stuck on PERMISSION_DENIED.
-        var lastUid: String? = null
         firebaseAuth.addAuthStateListener { a ->
             val uid = a.currentUser?.uid
-            if (uid != null && uid != lastUid) {
-                lastUid = uid
+            if (uid == null) {
+                // Signed out: forget the uid so signing back in re-attaches the listeners
+                listenUid = null
+            } else if (uid != listenUid) {
+                listenUid = uid
                 listen()
             }
         }
@@ -139,6 +143,21 @@ object WiFindRepository {
         )
     }
 
+    /**
+     * Guest mode: make sure there is an anonymous account so the student can
+     * read spots and ratings. Returns true when someone is signed in.
+     * Guests cannot write (see firestore.rules).
+     */
+    suspend fun continueAsGuest(): Boolean {
+        return try {
+            ensureUid()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Guest sign-in failed", e)
+            false
+        }
+    }
+
     /** Launch the Google Sign-In flow from the UI with an Activity Result launcher. */
     fun googleSignInIntent(): Intent? = googleSignInClient?.signInIntent
 
@@ -155,7 +174,16 @@ object WiFindRepository {
             return@withContext null
         }
         val idToken = account.idToken ?: return@withContext null
-        linkOrSignInWithGoogle(idToken)
+        val user = linkOrSignInWithGoogle(idToken)
+        // Force a fresh token so the security rules see the Google account (not "anonymous")
+        if (user != null) {
+            try {
+                Tasks.await(user.getIdToken(true))
+            } catch (e: Exception) {
+                Log.w(TAG, "Token refresh after sign-in failed", e)
+            }
+        }
+        user
     }
 
     /** Link Google credential to current (anonymous) user, or sign in if no current user. */
@@ -189,39 +217,89 @@ object WiFindRepository {
         }
     }
 
-    /** Sign out current user (then anonymous sign-in will happen again on next start). */
+    /**
+     * Sign out the current user and clear the cached data on screen.
+     * The Firestore listeners are removed because the rules need a signed-in user.
+     * They are attached again by the auth state listener after the next sign-in.
+     */
     suspend fun signOut() {
         val auth = auth ?: return
+        spotsListener?.remove()
+        reportsListener?.remove()
+        areasListener?.remove()
+        spotsListener = null
+        reportsListener = null
+        areasListener = null
+        _spots.value = emptyList()
+        _reports.value = emptyList()
+        _areas.value = emptyList()
+        _error.value = null
+        spotsLoaded = false
+        reportsLoaded = false
+        areasLoaded = false
+        _loading.value = false
+        listenUid = null
+        profileCache.clear()
         googleSignInClient?.signOut()
         auth.signOut()
-        // Next start() call will trigger anonymous sign-in again
     }
 
-    /** Get current user's display name from Firestore users collection. */
-    suspend fun getUserName(uid: String): String? = suspendCancellableCoroutine { cont ->
+    private val profileCache = HashMap<String, UserProfile>()
+
+    /** Last known profile of this user, so Profile can show the name right away. */
+    fun cachedProfile(uid: String): UserProfile? = profileCache[uid]
+
+    /** Saved profile name. first/last can be blank for profiles saved before the split. */
+    data class UserProfile(val firstName: String, val lastName: String, val displayName: String)
+
+    /**
+     * Reads users/{uid}. Returns null when the read FAILED (offline, no cache),
+     * and a profile with a blank displayName when the document does not exist.
+     */
+    suspend fun getUserProfile(uid: String): UserProfile? = suspendCancellableCoroutine { cont ->
         val db = db ?: return@suspendCancellableCoroutine cont.resume(null)
         db.collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
-                if (cont.isActive) cont.resume(
-                    doc.getString("displayName") ?: doc.getString("name")
+                val display = doc.getString("displayName") ?: doc.getString("name") ?: ""
+                val profile = UserProfile(
+                    firstName = doc.getString("firstName") ?: "",
+                    lastName = doc.getString("lastName") ?: "",
+                    displayName = display,
                 )
+                if (display.isNotBlank()) profileCache[uid] = profile
+                if (cont.isActive) cont.resume(profile)
             }
-            .addOnFailureListener {
-                if (cont.isActive) cont.resume(null)
-            }
+            .addOnFailureListener { if (cont.isActive) cont.resume(null) }
     }
 
-    /** Save user's display name to Firestore users collection. */
-    suspend fun saveUserName(uid: String, name: String) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
-        // Field names must match firestore.rules: displayName + createdAt.
-        val safeName = name.trim().take(30)
-        db.collection("users").document(uid).set(
-            mapOf("displayName" to safeName, "createdAt" to FieldValue.serverTimestamp())
-        )
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) } // non-fatal
-    }
+    /** Get current user's display name from Firestore users collection. */
+    suspend fun getUserName(uid: String): String? = getUserProfile(uid)?.displayName
+
+    /**
+     * Save the name. Returns true when Firestore accepted the write.
+     * displayName ("First Last", max 30) is what firestore.rules checks;
+     * firstName and lastName are kept so the edit form can be pre-filled.
+     */
+    suspend fun saveUserName(uid: String, firstName: String, lastName: String): Boolean =
+        suspendCancellableCoroutine { cont ->
+            val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
+            val first = firstName.trim().replace(Regex("\\s+"), " ").take(15)
+            val last = lastName.trim().replace(Regex("\\s+"), " ").take(14)
+            db.collection("users").document(uid).set(
+                mapOf(
+                    "displayName" to "$first $last".trim().take(30),
+                    "firstName" to first,
+                    "lastName" to last,
+                    "updatedEpochMs" to System.currentTimeMillis(),
+                ),
+                com.google.firebase.firestore.SetOptions.merge(),
+            )
+                .addOnSuccessListener {
+                    profileCache[uid] = UserProfile(first, last, "$first $last".trim().take(30))
+                    if (cont.isActive) cont.resume(true)
+                }
+                .addOnFailureListener { if (cont.isActive) cont.resume(false) }
+        }
 
     /** Re-attach the Firestore listeners (used by the retry UI). */
     fun refresh() { listen() }
@@ -332,9 +410,13 @@ object WiFindRepository {
         return R * c
     }
 
-    /** Create a new area. */
-    suspend fun createArea(name: String, lat: Double?, lon: Double?, uid: String): String = suspendCancellableCoroutine { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume("")
+    /**
+     * Create a new area and return it right away. Like submit(), the write is not
+     * awaited, so it also works offline and uploads later.
+     */
+    suspend fun createArea(name: String, lat: Double, lon: Double): Area? {
+        val db = db ?: return null
+        val uid = ensureUid()
         val ref = db.collection("areas").document()
         val area = Area(
             id = ref.id,
@@ -345,12 +427,8 @@ object WiFindRepository {
             createdBy = uid,
             createdEpochMs = System.currentTimeMillis(),
         )
-        ref.set(area).addOnSuccessListener {
-            if (cont.isActive) cont.resume(ref.id)
-        }.addOnFailureListener { e ->
-            Log.e(TAG, "create area failed", e)
-            if (cont.isActive) cont.resume("")
-        }
+        ref.set(area).addOnFailureListener { Log.e(TAG, "create area failed", it) }
+        return area
     }
 
     /**
@@ -428,27 +506,36 @@ object WiFindRepository {
     fun userReports(uid: String): List<ConnectivityReport> =
         _reports.value.filter { it.uid == uid }.sortedByDescending { it.createdEpochMs }
 
-    /** Delete a user's report. */
-    suspend fun deleteReport(reportId: String) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
+    /** Delete a user's report. Returns true when Firestore accepted it. */
+    suspend fun deleteReport(reportId: String): Boolean = suspendCancellableCoroutine { cont ->
+        val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
         db.collection(Constants.COLLECTION_REPORTS).document(reportId).delete()
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) } // non-fatal
+            .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+            .addOnFailureListener { if (cont.isActive) cont.resume(false) }
     }
 
-    /** Update a user's rating (stars 1..5) for a specific purpose. */
-    suspend fun updateReportRating(reportId: String, purpose: Purpose, stars: Int) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
-        val field = when (purpose) {
-            Purpose.STREAMING -> "ratingStreaming"
-            Purpose.ONLINE_CLASS -> "ratingOnlineClasses"
-            Purpose.UPLOADING -> "ratingUpload"
-            Purpose.DOWNLOADING -> "ratingDownload"
-            Purpose.BROWSING -> "ratingBrowsing"
+    /**
+     * Update the star ratings of the user's own report (0..5 each) and stamp
+     * updatedEpochMs. Only these fields change, as firestore.rules requires.
+     * Returns true when Firestore accepted the write.
+     */
+    suspend fun updateReportRatings(reportId: String, ratings: Map<Purpose, Int>): Boolean =
+        suspendCancellableCoroutine { cont ->
+            val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
+            val updates = HashMap<String, Any>()
+            ratings.forEach { (purpose, stars) ->
+                val field = when (purpose) {
+                    Purpose.STREAMING -> "ratingStreaming"
+                    Purpose.ONLINE_CLASS -> "ratingOnlineClasses"
+                    Purpose.UPLOADING -> "ratingUpload"
+                    Purpose.DOWNLOADING -> "ratingDownload"
+                    Purpose.BROWSING -> "ratingBrowsing"
+                }
+                updates[field] = stars.coerceIn(0, 5)
+            }
+            updates["updatedEpochMs"] = System.currentTimeMillis()
+            db.collection(Constants.COLLECTION_REPORTS).document(reportId).update(updates)
+                .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(false) }
         }
-        db.collection(Constants.COLLECTION_REPORTS).document(reportId)
-            .update(field, stars)
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) }
-    }
 }

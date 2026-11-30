@@ -17,3 +17,5 @@ firestore-backup/
 node_modules/
 *.jks
 *.keystore
+
+*.zip

@@ -9,7 +9,6 @@ object Routes {
     const val ALL_SPOTS = "spots/all"
     const val RATE = "rate"
     const val RATE_SUCCESS = "rate/success/{isNew}"
-    const val SETTINGS = "settings" // Now inside Profile
 
     // Auth flow
     const val LANDING = "landing"

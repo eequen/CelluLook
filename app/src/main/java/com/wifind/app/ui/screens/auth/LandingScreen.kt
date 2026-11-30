@@ -44,7 +44,8 @@ import com.wifind.app.ui.theme.WiFindType
 @Composable
 fun LandingScreen(
     onGoogleSignIn: () -> Unit,
-    onAnonymous: () -> Unit,
+    onGuest: () -> Unit,
+    guestPending: Boolean = false,
     googleSignInPending: Boolean = false,
 ) {
     Box(
@@ -121,9 +122,10 @@ fun LandingScreen(
                 )
             }
 
-            // Anonymous button
+            // Guest button (browse only, no rating)
             androidx.compose.material3.OutlinedButton(
-                onClick = onAnonymous,
+                onClick = onGuest,
+                enabled = !guestPending && !googleSignInPending,
                 modifier = Modifier.fillMaxWidth(),
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                     contentColor = WiFindPalette.ink,
@@ -132,10 +134,19 @@ fun LandingScreen(
                 shape = RoundedCornerShape(WiFindDimens.buttonRadius),
             ) {
                 Text(
-                    stringResource(R.string.landing_skip),
+                    stringResource(R.string.landing_guest),
                     style = WiFindType.buttonLabel,
                 )
             }
+
+            // Short note about what guests can and cannot do
+            Text(
+                stringResource(R.string.landing_guest_hint),
+                style = WiFindType.caption,
+                color = WiFindPalette.ink.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             Spacer(Modifier.height(24.dp))
         }

@@ -1,70 +1,70 @@
-# WiFind UI spec
+# CelluLook UI spec
 
-Source of truth for the design: `WiFind_UI.pdf` (10 screens). This file
-records how the app implements it.
+Design source: `ui/WiFind ui ux.pdf`. This file records how the app implements it today.
 
 ## Navigation
-- Bottom bar with three tabs: **Home, Spots, Compare**.
-- App header (logo, "WiFind", tagline, settings gear) on the three tabs.
+- Bottom bar with four tabs: **Home, Spots, Compare, Profile**.
+- App header (logo, "CelluLook", tagline) on the four tabs. No settings gear.
 - **View All** keeps the bottom bar and shows a back arrow and title.
-- **Rate Connection Quality** and its success screen have no header or bar.
-- Settings opens from the gear.
+- Rate, Rate success, My Ratings, About and Permissions have a back arrow and no bottom bar.
+- Landing and name form have no header or bar.
+- Full screen map hides the header and bottom bar.
+
+## Launch and login
+- Splash: CelluLook logo on white (system splash on Android 12+).
+- **Landing**: "Continue with Google" and "Continue as guest". A short hint says guests can browse but need Google to rate.
+- **Name form** (first sign-in): First name (max 15) and Last name (max 14), pre-filled from the Google name.
+- Startup: signed-in users and guests who already chose go straight to Home.
 
 ## Screens
 ### Home
-- Campus banner (`res/drawable-nodpi/home_banner.webp`).
-- "Recommended Spots": top 3 rated spots, highest first. Each card: spot
-  icon, name, "Best for <task> · <age>", rating.
-- "View All →" opens every spot (rated first, then unrated).
-- Tapping a spot opens the Spots map zoomed to it with its card open.
+- Title "Recommended Spots", then carrier chips (All, Globe, Smart, DITO), then the top 3 spots for that carrier.
+- Card: spot icon, name, "Best for <task> · <age>", rating.
+- "View All" opens every spot (rated first, then unrated when no carrier is selected). It uses the same carrier filter as Home.
+- A carrier with no data shows "No <carrier> ratings yet".
+- Tapping a spot opens the Spots map on that spot.
 
 ### Spots
-- Title "Campus Spots", subtitle, search field (suggestions float below).
-- OpenStreetMap map with the campus outline and one pin per spot.
-  Pin colour: green 4.0+, orange 3.0–3.9, red below 3.0, grey no ratings,
-  navy selected.
-- "All ⌃" filter on the map: Light Browsing, Downloading, Uploading,
-  Online Classes & Calls, Streaming Media, All.
-- My-location, zoom in, zoom out buttons.
-- Card under the map:
-  1. YOUR CONNECTION: Wi-Fi or mobile data, details, "Test my connection".
-     If location or phone access is off, a note explains it and opens the
-     permission prompt or app settings.
-  2. Connection Test Results (carrier/network, download, latency, signal)
-     with a back arrow and "Add Location".
-  3. Tapped spot: name, "Best for …", rating, latest test numbers,
-     "Tested … ago · Compare carriers ›", back arrow.
+- Title, subtitle, search field, carrier chips above the map.
+- Map: campus outline and one pin per spot. Pin colour: green 4.0+, orange 3.0 to 3.9, red below 3.0, grey no ratings, navy selected. Pin has a real hole in the middle.
+- Blue dot for your location and "Accuracy: ±N m". No accuracy circle.
+- Task filter, My location, zoom in/out and full screen buttons at the bottom of the map.
+- Full screen: filters and buttons stay, tapping a pin shows a small card, Back exits. Animated in and out.
+- Panel under the map:
+  1. YOUR CONNECTION: Wi-Fi or mobile data and "Test my connection". A note appears when location or phone access is off.
+  2. Connection Test Results (carrier/network, download, latency, signal) with "Add Location". On Wi-Fi there is no Add Location, only a red message to turn off Wi-Fi and test again.
+  3. Tapped spot: name, "Best for ...", rating, latest test numbers, "Tested ... ago · Compare carriers ›".
+- Guests who tap Test or Add Location see "Sign in with Google to rate this spot."
 
 ### Rate Connection Quality
-- "Enter Location Name" with suggestions. Hints under the field:
-  existing spot, "Did you mean …?", new spot will be pinned, or location
-  is off (tap to turn on).
-- Connection Test Results card. If the carrier or network type is unknown,
-  a card asks for Globe/Smart/DITO and 3G/4G/5G.
-- Five task cards with a checkbox; checking shows 5 stars and "n/5".
-- "Submit Ratings". Errors appear inline.
-- Success: green check, "Ratings Submitted Successfully!", "Location added!"
-  for new spots, "Wait to be redirected...", then back to Spots after 2.5 s.
+- Connection Test card (carrier, network, download, latency, signal). If unknown, asks for Globe/Smart/DITO and 3G/4G/5G.
+- **Area** dropdown (nearest first, auto-selected within 30 m when GPS accuracy is 50 m or better) and "New area".
+- **Detail** (optional). Spot name shown as "Area – Detail". Lists existing spots in the area and "Did you mean ...?".
+- Five task rows (icon, checkbox, 1 to 5 stars, hint). A star guide sits under the stars; the (i) next to the title opens the full guide.
+- "Submit Ratings". Not available on Wi-Fi tests.
+- Success screen, then back to Spots ("Test my connection").
 
 ### Compare
-- "Select campus location" dropdown.
-- Task chips (no "All"; tap a selected chip to clear it).
-- Table: Metric | Globe | Smart | DITO, rows Download Speed (Mbps),
-  Latency (ms), Signal Strength (dBm). "-" when a carrier has no data.
-  Only mobile-data tests count.
-- "Last Tested" and "<Carrier> performs best." cards.
+- Spot dropdown. No carrier chips; all three carriers are side by side.
+- Table: Metric | Globe | Smart | DITO with Avg rating, Download, Latency, Signal. "-" when a carrier has no data. Mobile data only.
+- "Last Tested" and "<Carrier> performs best." The best carrier is chosen by average rating; speed only breaks a tie or is used when there are no ratings.
 
-### Settings
-- Permissions: Location, Phone, Location services, "Open app settings".
-- About: name, version, one-line description, course.
+### Profile
+- Name card with edit (First and Last name). Guest: shows "Guest" and a "Sign in with Google" button; no edit.
+- Menu: My Ratings (with count), Permissions, About CelluLook, Log out.
+- **Log out** asks "Log out?" first (Cancel / Log out). Guests see a note that the session ends.
+- **My Ratings**: live list. Each card has spot, date, carrier or Wi-Fi, speed and stars. Edit = stars only (with the star guide) and shows "Edited <date>". Delete asks to confirm.
+- **Permissions**: Location, Phone, Wi-Fi state, "Open app settings".
+- **About**: logo, description, how ratings work, star guide button, credits.
 
 ## Tokens
-Colors in `ui/theme/Color.kt`, type in `ui/theme/Type.kt` (Inter):
-screen title 18 sp, section heading 17 sp, card title 15 sp, body 12 sp,
-button 15 sp, chips 12 sp, nav labels 12 sp.
+Colors in `ui/theme/Color.kt`, type in `ui/theme/Type.kt` (Inter), spacing in `ui/theme/Dimens.kt`.
+
+## Transitions
+- Between screens: fade-through (old page fades out, then the new one fades in). Pushed screens (View All, My Ratings, About, Permissions, Rate) also nudge in sideways a little.
+- The header and bottom bar change only after the old page has faded, so the page never jumps. Only the full screen map animates them.
 
 ## States
-- Firebase not set up: Home shows "Firebase isn't set up yet".
-- Loading: spinner on Home.
-- Empty: "No rated spots yet" / "No ratings yet" (never a fake number).
+- Loading: "Loading shared ratings...". Load error: message with tap to retry.
+- Empty: "No ratings yet" and similar. Never a fake number.
 - Offline: navy banner "You're offline. Showing saved results."
