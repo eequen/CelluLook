@@ -64,6 +64,7 @@ fun CampusMap(
     controller: CampusMapController,
     onSpotClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    locationAllowed: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -90,16 +91,6 @@ fun CampusMap(
 
     DisposableEffect(lifecycle, mapView) {
         controller.map = mapView
-        if (hasLocationPermission(context)) {
-            val overlay = MyLocationNewOverlay(GpsMyLocationProvider(context), mapView)
-            val dot = locationDot(context)
-            overlay.setDirectionArrow(dot, dot)
-            @Suppress("DEPRECATION")
-            overlay.setPersonHotspot(dot.width / 2f, dot.height / 2f)
-            overlay.enableMyLocation()
-            mapView.overlays.add(overlay)
-            controller.myLocation = overlay
-        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
@@ -111,11 +102,33 @@ fun CampusMap(
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
         onDispose {
             lifecycle.removeObserver(observer)
-            controller.myLocation?.disableMyLocation()
-            controller.myLocation = null
             controller.map = null
             mapView.onPause()
             mapView.onDetach()
+        }
+    }
+
+    // Separate effect so the blue dot also appears when permission is granted later
+    DisposableEffect(mapView, locationAllowed) {
+        val overlay = if (locationAllowed || hasLocationPermission(context)) {
+            MyLocationNewOverlay(GpsMyLocationProvider(context), mapView).apply {
+                val dot = locationDot(context)
+                setDirectionArrow(dot, dot)
+                @Suppress("DEPRECATION")
+                setPersonHotspot(dot.width / 2f, dot.height / 2f)
+                // Small blue dot only, no large accuracy circle
+                setDrawAccuracyEnabled(false)
+                enableMyLocation()
+            }
+        } else {
+            null
+        }
+        if (overlay != null) mapView.overlays.add(overlay)
+        controller.myLocation = overlay
+        onDispose {
+            overlay?.disableMyLocation()
+            if (overlay != null) mapView.overlays.remove(overlay)
+            controller.myLocation = null
         }
     }
 

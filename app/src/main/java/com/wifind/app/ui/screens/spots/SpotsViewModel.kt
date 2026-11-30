@@ -8,9 +8,11 @@ import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Transport
 import com.wifind.app.device.ConnectionStatus
 import com.wifind.app.device.ConnectionTester
+import com.wifind.app.device.LocationHelper
 import com.wifind.app.device.NetworkMonitor
 import com.wifind.app.device.TestResult
 import com.wifind.app.ui.state.SharedState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,8 @@ sealed interface SpotsPanel {
 class SpotsViewModel(app: Application) : AndroidViewModel(app) {
 
     private val tester = ConnectionTester(app)
+    private val location = LocationHelper(app)
+    private var locationJob: Job? = null
 
     val status: StateFlow<ConnectionStatus> = NetworkMonitor(app).transportFlow()
         .map { tester.status(it) }
@@ -52,11 +56,43 @@ class SpotsViewModel(app: Application) : AndroidViewModel(app) {
     private val _locationAccuracy = MutableStateFlow<Float?>(null)
     val locationAccuracy: StateFlow<Float?> = _locationAccuracy.asStateFlow()
 
+    private val _locationUnavailable = MutableStateFlow(false)
+    val locationUnavailable: StateFlow<Boolean> = _locationUnavailable.asStateFlow()
+
+    init {
+        // A submitted rating clears the last test, so go back to "Test my connection".
+        viewModelScope.launch {
+            SharedState.lastTest.collect { test ->
+                if (test == null && _panel.value is SpotsPanel.Results) {
+                    _panel.value = SpotsPanel.Connection
+                }
+            }
+        }
+    }
+
     fun setFilter(p: Purpose?) { _filter.value = p }
     fun setCarrierFilter(c: Carrier?) { _carrierFilter.value = c }
     fun setQuery(q: String) { _query.value = q }
     fun setFullScreen(full: Boolean) { _fullScreen.value = full }
-    fun setLocationAccuracy(accuracy: Float?) { _locationAccuracy.value = accuracy }
+
+    /** Shows the cached accuracy right away, then refines it with a fresh fix. */
+    fun refreshLocation() {
+        if (!location.hasPermission()) {
+            _locationAccuracy.value = null
+            _locationUnavailable.value = false
+            return
+        }
+        if (locationJob?.isActive == true) return
+        locationJob = viewModelScope.launch {
+            location.lastKnown()?.takeIf { it.hasAccuracy() }?.let {
+                _locationAccuracy.value = it.accuracy
+                _locationUnavailable.value = false
+            }
+            val fresh = location.currentWithAccuracy()?.first?.takeIf { it.hasAccuracy() }
+            if (fresh != null) _locationAccuracy.value = fresh.accuracy
+            _locationUnavailable.value = _locationAccuracy.value == null
+        }
+    }
 
     fun selectSpot(id: String) {
         if (_panel.value is SpotsPanel.Testing) return

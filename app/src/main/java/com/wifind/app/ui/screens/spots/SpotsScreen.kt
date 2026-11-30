@@ -1,6 +1,7 @@
 package com.wifind.app.ui.screens.spots
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -72,6 +74,7 @@ import com.wifind.app.data.repository.SpotStats
 import com.wifind.app.data.repository.SpotSummary
 import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.device.ConnectionStatus
+import com.wifind.app.device.LocationHelper
 import com.wifind.app.device.TestResult
 import com.wifind.app.ui.components.BackCircle
 import com.wifind.app.ui.components.InfoRow
@@ -99,6 +102,7 @@ fun SpotsScreen(
     onCompareSpot: (String) -> Unit,
     isGuest: Boolean = false,
     onSignIn: () -> Unit = {},
+    onFullScreenChange: (Boolean) -> Unit = {},
     vm: SpotsViewModel = viewModel(),
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
@@ -110,6 +114,7 @@ fun SpotsScreen(
     val query by vm.query.collectAsState()
     val fullScreen by vm.fullScreen.collectAsState()
     val locationAccuracy by vm.locationAccuracy.collectAsState()
+    val locationUnavailable by vm.locationUnavailable.collectAsState()
     val focus = LocalFocusManager.current
     val mapController = remember { CampusMapController() }
 
@@ -172,16 +177,29 @@ fun SpotsScreen(
     val filteredSummaries = remember(summaries, carrierFilter) {
         SpotStats.forCarrier(summaries, carrierFilter)
     }
+    val selectedSummary = filteredSummaries.firstOrNull { it.spot.id == selectedId }
+
+    // Full screen: the nav graph hides the header and bottom bar; Back collapses the map
+    LaunchedEffect(fullScreen) {
+        if (fullScreen) focus.clearFocus()
+        onFullScreenChange(fullScreen)
+    }
+    BackHandler(enabled = fullScreen) { vm.setFullScreen(false) }
+
+    LaunchedEffect(refresh) { vm.refreshLocation() }
+    val locationAllowed = remember(refresh) { LocationHelper(context).hasPermission() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(if (fullScreen) 0.dp else 16.dp)
-            .padding(horizontal = if (fullScreen) 0.dp else WiFindDimens.screenHPadding, vertical = if (fullScreen) 0.dp else 16.dp),
+            .padding(
+                horizontal = if (fullScreen) 0.dp else WiFindDimens.screenHPadding,
+                vertical = if (fullScreen) 0.dp else 12.dp,
+            ),
     ) {
         if (!fullScreen) {
             ScreenTitle(stringResource(R.string.spots_title), stringResource(R.string.spots_subtitle))
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
         }
 
         Box(Modifier.weight(1f)) {
@@ -195,7 +213,13 @@ fun SpotsScreen(
                         textStyle = TextStyle(fontSize = 13.sp, color = WiFindPalette.ink),
                         onDone = { focus.clearFocus() },
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
+                    // Carrier filter sits above the map so it never covers pins or buttons
+                    CarrierFilterChips(
+                        selected = carrierFilter,
+                        onSelect = vm::setCarrierFilter,
+                    )
+                    Spacer(Modifier.height(10.dp))
                 }
 
                 val shape = RoundedCornerShape(if (fullScreen) 0.dp else WiFindDimens.cardRadius)
@@ -216,15 +240,9 @@ fun SpotsScreen(
                             controller = mapController,
                             onSpotClick = { id -> focus.clearFocus(); vm.selectSpot(id) },
                             modifier = Modifier.fillMaxSize(),
+                            locationAllowed = locationAllowed,
                         )
-                        if (!fullScreen) {
-                            TaskFilter(
-                                selected = filter,
-                                onSelect = vm::setFilter,
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(10.dp),
-                            )
+                        if (fullScreen) {
                             CarrierFilterChips(
                                 selected = carrierFilter,
                                 onSelect = vm::setCarrierFilter,
@@ -232,32 +250,45 @@ fun SpotsScreen(
                                     .align(Alignment.TopStart)
                                     .padding(10.dp),
                             )
-                            MapButtons(
-                                controller = mapController,
-                                fullScreen = fullScreen,
-                                onFullScreenToggle = { vm.setFullScreen(!fullScreen) },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(10.dp),
-                            )
-                        } else {
-                            // Full-screen map: only close button
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp),
+                        }
+                        // Task filter, map buttons, and (full screen only) the tapped spot card
+                        Column(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Bottom,
                             ) {
-                                androidx.compose.material3.IconButton(
-                                    onClick = { vm.setFullScreen(false) },
-                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(WiFindPalette.surface.copy(alpha = 0.9f)),
-                                ) {
-                                    Icon(
-                                        Icons.Filled.FullscreenExit,
-                                        contentDescription = stringResource(R.string.spots_fullscreen_exit),
-                                        tint = WiFindPalette.ink,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
+                                TaskFilter(selected = filter, onSelect = vm::setFilter)
+                                MapButtons(
+                                    controller = mapController,
+                                    fullScreen = fullScreen,
+                                    onLocate = {
+                                        if (locationAllowed) {
+                                            mapController.locate()
+                                            vm.refreshLocation()
+                                        } else {
+                                            onAllow()
+                                        }
+                                    },
+                                    onFullScreenToggle = { vm.setFullScreen(!fullScreen) },
+                                )
+                            }
+                            if (fullScreen && selectedSummary != null) {
+                                Spacer(Modifier.height(10.dp))
+                                FullScreenSpotCard(
+                                    summary = selectedSummary,
+                                    filter = filter,
+                                    onCompare = {
+                                        vm.setFullScreen(false)
+                                        onCompareSpot(selectedSummary.spot.id)
+                                    },
+                                    onClose = vm::backToConnection,
+                                )
                             }
                         }
                     }
@@ -268,11 +299,13 @@ fun SpotsScreen(
                                     status, testing = false, missingAccess = missing.isNotEmpty(),
                                     onAllow = onAllow, onTest = guardedTest,
                                     locationAccuracy = locationAccuracy,
+                                    locationUnavailable = locationUnavailable,
                                 )
                                 SpotsPanel.Testing -> ConnectionPanel(
                                     status, testing = true, missingAccess = missing.isNotEmpty(),
                                     onAllow = onAllow, onTest = {},
                                     locationAccuracy = locationAccuracy,
+                                    locationUnavailable = locationUnavailable,
                                 )
                                 is SpotsPanel.Results -> ResultsPanel(
                                     result = p.result,
@@ -286,6 +319,7 @@ fun SpotsScreen(
                                             status, testing = false, missingAccess = missing.isNotEmpty(),
                                             onAllow = onAllow, onTest = guardedTest,
                                             locationAccuracy = locationAccuracy,
+                                            locationUnavailable = locationUnavailable,
                                         )
                                     } else {
                                         SpotPanel(
@@ -321,6 +355,34 @@ fun SpotsScreen(
 }
 
 @Composable
+private fun FullScreenSpotCard(
+    summary: SpotSummary,
+    filter: Purpose?,
+    onCompare: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .wiCard(color = WiFindPalette.surface)
+            .clickable(onClick = onCompare)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(summary.spot.name, style = WiFindType.cardTitle, color = WiFindPalette.ink)
+            RatingText(summary.ratingFor(filter))
+            Text(
+                stringResource(R.string.spot_compare_carriers),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                color = WiFindPalette.navy,
+            )
+        }
+        BackCircle(onClick = onClose, size = 26.dp)
+    }
+}
+
+@Composable
 private fun CarrierFilterChips(
     selected: Carrier?,
     onSelect: (Carrier?) -> Unit,
@@ -335,8 +397,7 @@ private fun CarrierFilterChips(
 
     Row(
         modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp),
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         chips.forEach { (carrier, label) ->
@@ -372,9 +433,11 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .clip(shape)
                     .background(bg)
-                    .border(1.dp, WiFindPalette.cardBorder, shape),
+                    .border(1.dp, WiFindPalette.cardBorder, shape)
+                    .verticalScroll(rememberScrollState()),
             ) {
                 (Purpose.entries.reversed().map<Purpose, Purpose?> { it } + listOf(null)).forEach { p ->
                     val isSel = p == selected
@@ -425,11 +488,12 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
 private fun MapButtons(
     controller: CampusMapController,
     fullScreen: Boolean,
+    onLocate: () -> Unit,
     onFullScreenToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        MapButton(Icons.Filled.MyLocation, "My location") { controller.locate() }
+        MapButton(Icons.Filled.MyLocation, "My location", onClick = onLocate)
         Spacer(Modifier.height(10.dp))
         val shape = RoundedCornerShape(8.dp)
         Column(Modifier.clip(shape).background(WiFindPalette.navSelected.copy(alpha = 0.95f))) {
@@ -439,7 +503,9 @@ private fun MapButtons(
         Spacer(Modifier.height(10.dp))
         MapButton(
             if (fullScreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-            if (fullScreen) "Exit full screen" else "Full screen",
+            stringResource(
+                if (fullScreen) R.string.spots_fullscreen_exit else R.string.spots_fullscreen_enter
+            ),
             plain = false,
             onClick = onFullScreenToggle,
         )
@@ -468,6 +534,7 @@ private fun ConnectionPanel(
     onAllow: () -> Unit,
     onTest: () -> Unit,
     locationAccuracy: Float?,
+    locationUnavailable: Boolean,
 ) {
     Column(Modifier.fillMaxWidth().padding(18.dp)) {
         Text(
@@ -499,6 +566,13 @@ private fun ConnectionPanel(
                         stringResource(R.string.spots_accuracy, locationAccuracy.roundToInt()),
                         style = WiFindType.caption.copy(fontWeight = FontWeight.Medium),
                         color = WiFindPalette.navy,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                } else if (locationUnavailable) {
+                    Text(
+                        stringResource(R.string.spots_location_unavailable),
+                        style = WiFindType.caption,
+                        color = WiFindPalette.ink,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }

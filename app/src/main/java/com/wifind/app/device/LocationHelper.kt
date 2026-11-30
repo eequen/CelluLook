@@ -48,6 +48,17 @@ class LocationHelper(private val context: Context) {
         }
     }
 
+    /** Cached location: fast, but may be old or rough. Null if there is none. */
+    @Suppress("MissingPermission")
+    suspend fun lastKnown(): Location? {
+        if (!hasPermission()) return null
+        return suspendCancellableCoroutine { cont ->
+            fusedClient.lastLocation
+                .addOnSuccessListener { if (cont.isActive) cont.resume(it) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+        }
+    }
+
     fun isLocationOn(): Boolean {
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||

@@ -75,6 +75,9 @@ fun WiFindNavGraph() {
     val onTab = currentRoute in Routes.TABS
     val showBar = currentRoute in Routes.WITH_NAV_BAR
     val isAuthScreen = currentRoute in setOf(Routes.LANDING, Routes.NAME_FORM)
+    // Set by the Spots screen. Hides the header and bottom bar while the map is full screen.
+    var mapFullScreen by remember { mutableStateOf(false) }
+    val hideBars = mapFullScreen && currentRoute == Routes.SPOTS
 
     val context = LocalContext.current
     val transportFlow = remember { NetworkMonitor(context.applicationContext).transportFlow() }
@@ -160,7 +163,7 @@ fun WiFindNavGraph() {
     Scaffold(
         containerColor = WiFindPalette.surface,
         topBar = {
-            if (!isAuthScreen) {
+            if (!isAuthScreen && !hideBars) {
                 Column(Modifier.background(WiFindPalette.surface)) {
                     if (onTab) {
                         // AppHeader without settings gear for Profile tab
@@ -177,7 +180,7 @@ fun WiFindNavGraph() {
             }
         },
         bottomBar = {
-            if (showBar && !isAuthScreen) {
+            if (showBar && !isAuthScreen && !hideBars) {
                 BottomNavBar(
                     currentRoute = currentRoute,
                     onNavigate = { route -> nav.openTab(route) },
@@ -271,6 +274,7 @@ fun WiFindNavGraph() {
                     onCompareSpot = { id -> nav.openCompareFor(id) },
                     isGuest = isGuest,
                     onSignIn = startGoogleSignIn,
+                    onFullScreenChange = { mapFullScreen = it },
                 )
             }
             composable(Routes.COMPARE) {
