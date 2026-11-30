@@ -139,6 +139,21 @@ object WiFindRepository {
         )
     }
 
+    /**
+     * Guest mode: make sure there is an anonymous account so the student can
+     * read spots and ratings. Returns true when someone is signed in.
+     * Guests cannot write (see firestore.rules).
+     */
+    suspend fun continueAsGuest(): Boolean {
+        return try {
+            ensureUid()
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Guest sign-in failed", e)
+            false
+        }
+    }
+
     /** Launch the Google Sign-In flow from the UI with an Activity Result launcher. */
     fun googleSignInIntent(): Intent? = googleSignInClient?.signInIntent
 

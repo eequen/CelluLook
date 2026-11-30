@@ -82,6 +82,7 @@ fun WiFindNavGraph() {
     val isAuthenticated = remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var signInPending by remember { mutableStateOf(false) }
+    var guestPending by remember { mutableStateOf(false) }
 
     // Google Sign-In: launch the consent screen, then link the credential to
     // the current anonymous uid so ratings history is preserved.
@@ -158,9 +159,20 @@ fun WiFindNavGraph() {
                         }
                     },
                     googleSignInPending = signInPending,
-                    onAnonymous = {
-                        nav.navigate(Routes.NAME_FORM) {
-                            popUpTo(Routes.LANDING) { inclusive = true }
+                    guestPending = guestPending,
+                    onGuest = {
+                        // Guest = anonymous Firebase account. Can browse, cannot rate.
+                        guestPending = true
+                        scope.launch {
+                            val ok = WiFindRepository.continueAsGuest()
+                            guestPending = false
+                            if (ok) {
+                                isAuthenticated.value = true
+                                nav.navigate(Routes.HOME) {
+                                    popUpTo(Routes.LANDING) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
                         }
                     },
                 )
