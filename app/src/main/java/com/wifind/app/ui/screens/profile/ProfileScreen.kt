@@ -83,6 +83,7 @@ fun ProfileScreen(
     var lastName by remember(uid) { mutableStateOf(cached?.lastName ?: "") }
     var displayName by remember(uid) { mutableStateOf(cached?.displayName ?: "") }
     var showEdit by remember { mutableStateOf(false) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid, isGuest) {
         if (uid.isNotBlank() && !isGuest) {
@@ -217,7 +218,37 @@ fun ProfileScreen(
             title = stringResource(R.string.profile_logout),
             subtitle = null,
             tint = WiFindPalette.errorRed,
-            onClick = onLogoutClick,
+            onClick = { showLogoutConfirm = true },
+        )
+    }
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            title = { Text(stringResource(R.string.profile_logout_confirm_title), style = WiFindType.cardTitle, color = WiFindPalette.ink) },
+            text = {
+                Text(
+                    stringResource(if (isGuest) R.string.profile_logout_confirm_guest else R.string.profile_logout_confirm_body),
+                    style = WiFindType.body1,
+                    color = WiFindPalette.ink,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutConfirm = false
+                        onLogoutClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WiFindPalette.errorRed),
+                ) {
+                    Text(stringResource(R.string.profile_logout), style = WiFindType.buttonLabel, color = WiFindPalette.onNavy)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text(stringResource(R.string.history_cancel), style = WiFindType.buttonLabel, color = WiFindPalette.navy)
+                }
+            },
         )
     }
 
