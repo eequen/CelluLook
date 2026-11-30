@@ -63,6 +63,7 @@ import com.wifind.app.ui.state.SharedState
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.util.FirebaseAuthHelper
+import com.wifind.app.util.SessionPrefs
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
@@ -78,8 +79,13 @@ fun WiFindNavGraph() {
     val transportFlow = remember { NetworkMonitor(context.applicationContext).transportFlow() }
     val transport by transportFlow.collectAsState(initial = Transport.UNKNOWN)
 
-    // Check if user is authenticated (Google or anonymous with name)
-    val isAuthenticated = remember { mutableStateOf(false) }
+    // Show the landing screen only if the student has not chosen yet.
+    // A Google user, or a guest who already tapped "Continue as guest", skips it.
+    val startRoute = remember {
+        val user = FirebaseAuth.getInstance().currentUser
+        val done = user != null && (!user.isAnonymous || SessionPrefs.isGuestChosen(context))
+        if (done) Routes.HOME else Routes.LANDING
+    }
     val scope = rememberCoroutineScope()
     var signInPending by remember { mutableStateOf(false) }
     var guestPending by remember { mutableStateOf(false) }
@@ -97,7 +103,7 @@ fun WiFindNavGraph() {
             scope.launch {
                 val user = WiFindRepository.completeGoogleSignIn(result.data)
                 if (user != null) {
-                    isAuthenticated.value = true
+                    SessionPrefs.setGuestChosen(context, false)
                     val savedName = WiFindRepository.getUserName(user.uid)
                     if (!savedName.isNullOrBlank()) {
                         // Returning user: the name is already saved, go straight to Home
@@ -121,11 +127,6 @@ fun WiFindNavGraph() {
                 }
             }
         }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(currentRoute) {
-        val auth = FirebaseAuth.getInstance()
-        isAuthenticated.value = auth.currentUser != null
     }
 
     Scaffold(
@@ -158,7 +159,7 @@ fun WiFindNavGraph() {
     ) { padding ->
         NavHost(
             navController = nav,
-            startDestination = if (isAuthenticated.value) Routes.HOME else Routes.LANDING,
+            startDestination = startRoute,
             modifier = Modifier.padding(padding).clipToBounds(),
             enterTransition = { fadeIn(tween(FADE_MS)) },
             exitTransition = { fadeOut(tween(FADE_MS)) },
@@ -184,7 +185,7 @@ fun WiFindNavGraph() {
                             val ok = WiFindRepository.continueAsGuest()
                             guestPending = false
                             if (ok) {
-                                isAuthenticated.value = true
+                                SessionPrefs.setGuestChosen(context, true)
                                 nav.navigate(Routes.HOME) {
                                     popUpTo(Routes.LANDING) { inclusive = true }
                                     launchSingleTop = true
@@ -257,13 +258,14 @@ fun WiFindNavGraph() {
                     onSettingsClick = { nav.navigate(Routes.SETTINGS_IN_PROFILE) },
                     onAboutClick = { nav.navigate(Routes.ABOUT) },
                     onLogoutClick = {
-                        // Sign out and go to landing
-                        kotlinx.coroutines.MainScope().launch {
-                            com.wifind.app.data.repository.WiFindRepository.signOut()
-                        }
-                        nav.navigate(Routes.LANDING) {
-                            popUpTo(Routes.LANDING) { inclusive = true }
-                            launchSingleTop = true
+                        // Sign out first, then go to the landing screen and clear the whole back stack
+                        scope.launch {
+                            WiFindRepository.signOut()
+                            SessionPrefs.setGuestChosen(context, false)
+                            nav.navigate(Routes.LANDING) {
+                                popUpTo(nav.graph.id) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
                     },
                     onNameChange = { name ->

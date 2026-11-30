@@ -57,6 +57,8 @@ object WiFindRepository {
     private var spotsListener: ListenerRegistration? = null
     private var reportsListener: ListenerRegistration? = null
     private var areasListener: ListenerRegistration? = null
+    /** The uid the Firestore listeners are currently attached for. */
+    private var listenUid: String? = null
 
     private val _configured = MutableStateFlow(false)
     val isConfigured: StateFlow<Boolean> = _configured.asStateFlow()
@@ -113,11 +115,13 @@ object WiFindRepository {
         // The security rules only allow signed-in users. Re-attach the
         // listeners whenever the uid changes (anonymous -> Google link), so a
         // stale auth token can't leave the screens stuck on PERMISSION_DENIED.
-        var lastUid: String? = null
         firebaseAuth.addAuthStateListener { a ->
             val uid = a.currentUser?.uid
-            if (uid != null && uid != lastUid) {
-                lastUid = uid
+            if (uid == null) {
+                // Signed out: forget the uid so signing back in re-attaches the listeners
+                listenUid = null
+            } else if (uid != listenUid) {
+                listenUid = uid
                 listen()
             }
         }
@@ -204,12 +208,30 @@ object WiFindRepository {
         }
     }
 
-    /** Sign out current user (then anonymous sign-in will happen again on next start). */
+    /**
+     * Sign out the current user and clear the cached data on screen.
+     * The Firestore listeners are removed because the rules need a signed-in user.
+     * They are attached again by the auth state listener after the next sign-in.
+     */
     suspend fun signOut() {
         val auth = auth ?: return
+        spotsListener?.remove()
+        reportsListener?.remove()
+        areasListener?.remove()
+        spotsListener = null
+        reportsListener = null
+        areasListener = null
+        _spots.value = emptyList()
+        _reports.value = emptyList()
+        _areas.value = emptyList()
+        _error.value = null
+        spotsLoaded = false
+        reportsLoaded = false
+        areasLoaded = false
+        _loading.value = false
+        listenUid = null
         googleSignInClient?.signOut()
         auth.signOut()
-        // Next start() call will trigger anonymous sign-in again
     }
 
     /** Get current user's display name from Firestore users collection. */
