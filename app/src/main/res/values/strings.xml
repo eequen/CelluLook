@@ -9,7 +9,6 @@
     <string name="nav_profile">Profile</string>
 
     <!-- Header/back -->
-    <string name="settings_title">Settings</string>
     <string name="back">Back</string>
 
     <!-- Auth / Landing -->
@@ -25,12 +24,9 @@
     <string name="name_form_error">Please enter your first and last name</string>
 
     <!-- Home -->
-    <string name="home_recommended">Recommended for you</string>
-    <string name="home_view_all">View all spots</string>
-    <string name="home_no_spots">No spots yet. Be the first to add one!</string>
-    <string name="home_loading">Loading shared ratings…</string>
+    <string name="home_loading">Loading shared ratingsâ€¦</string>
     <string name="home_load_error_title">Couldn\'t load shared ratings</string>
-    <string name="home_load_error_body">%1$s — tap to retry</string>
+    <string name="home_load_error_body">%1$s â€” tap to retry</string>
     <string name="home_carrier_all">All</string>
     <string name="home_carrier_globe">Globe</string>
     <string name="home_carrier_smart">Smart</string>
@@ -49,9 +45,9 @@
     <string name="spots_filter_carrier_dito">DITO</string>
     <string name="spots_your_connection">YOUR CONNECTION</string>
     <string name="spots_test_connection">Test my connection</string>
-    <string name="spots_testing">Testing your connection…</string>
+    <string name="spots_testing">Testing your connectionâ€¦</string>
     <string name="spots_missing_access">Location and phone access are off, so your Wi-Fi name, carrier, and map pins may be missing. Tap to allow.</string>
-    <string name="spots_accuracy">Accuracy: ±%1$d m</string>
+    <string name="spots_accuracy">Accuracy: Â±%1$d m</string>
     <string name="spots_location_unavailable">Location unavailable</string>
     <string name="spots_fullscreen_enter">Expand map</string>
     <string name="spots_fullscreen_exit">Collapse map</string>
@@ -62,7 +58,7 @@
     <string name="rate_select_tasks">Select all tasks you\'ve tried at this location.</string>
     <string name="rate_where_title">Where are you?</string>
     <string name="rate_area_choose">Choose an area</string>
-    <string name="rate_area_adding">Adding area…</string>
+    <string name="rate_area_adding">Adding areaâ€¦</string>
     <string name="rate_spot_name">Spot: %1$s</string>
     <string name="rate_did_you_mean">Did you mean \"%1$s\"?</string>
     <string name="rate_name_new">This will be added as a new spot at your location.</string>
@@ -75,10 +71,10 @@
     <string name="rate_detail_label">Detail (optional)</string>
     <string name="rate_detail_hint">e.g., 3rd floor near elevator</string>
     <string name="rate_submit">Submit Ratings</string>
-    <string name="rate_submitting">Submitting…</string>
+    <string name="rate_submitting">Submittingâ€¦</string>
     <string name="rate_no_test">No connection test yet</string>
     <string name="rate_no_test_msg">Go back to Spots and tap Test my connection first.</string>
-    <string name="rate_wifi_note">Wi-Fi test — not counted in carrier ratings.</string>
+    <string name="rate_wifi_note">Wi-Fi test â€” not counted in carrier ratings.</string>
     <string name="rate_wifi_blocked">You\'re on Wi-Fi. Turn off Wi-Fi and test again on mobile data to rate this spot.</string>
     <string name="rate_success_title">Ratings Submitted Successfully!</string>
     <string name="rate_success_new">Location added! Your experience helps other students find the best spots for their needs!</string>
@@ -89,21 +85,13 @@
     <string name="rate_success_help_others">Your experience helps other students find the best spots!</string>
 
     <!-- Spot panel -->
-    <string name="spot_tested_ago">Tested %1$s · Compare carriers ›</string>
-    <string name="spot_compare_carriers">Compare carriers ›</string>
+    <string name="spot_tested_ago">Tested %1$s Â· Compare carriers â€º</string>
+    <string name="spot_compare_carriers">Compare carriers â€º</string>
 
     <!-- Compare -->
-    <string name="compare_title">Carrier Comparison</string>
-    <string name="compare_select_spot">Select a spot from the map to compare carriers.</string>
-    <string name="compare_no_data">Not enough data for this carrier.</string>
-    <string name="compare_reports">%1$d reports</string>
-    <string name="compare_avg_download">Avg download</string>
-    <string name="compare_avg_latency">Avg latency</string>
-    <string name="compare_avg_signal">Avg signal</string>
     <string name="compare_avg_rating">Avg rating</string>
 
     <!-- Profile -->
-    <string name="profile_title">Profile</string>
     <string name="profile_history">My Ratings History</string>
     <string name="profile_permissions_sub">Location, phone and Wi-Fi access</string>
     <string name="profile_about">About CelluLook</string>
@@ -114,14 +102,12 @@
     <string name="sign_in_to_rate_title">Sign in to rate</string>
     <string name="sign_in_to_rate_message">Sign in with Google to rate this spot.</string>
     <string name="not_now">Not now</string>
-    <string name="profile_name">%1$s</string>
     <string name="history_title">My Ratings</string>
     <string name="history_empty">You haven\'t submitted any ratings yet.</string>
     <string name="history_edit">Edit rating</string>
     <string name="history_delete">Delete</string>
     <string name="history_confirm_delete">Delete this rating?</string>
     <string name="history_confirm_delete_body">This can\'t be undone.</string>
-    <string name="history_deleted">Rating deleted.</string>
     <string name="history_unknown_spot">Unknown spot</string>
     <string name="history_cancel">Cancel</string>
     <string name="history_edit_rating_title">Edit rating</string>
@@ -143,12 +129,10 @@
     <string name="about_credit_firebase">Firebase Firestore and Auth</string>
 
     <!-- Settings (in Profile) -->
-    <string name="settings_version">Version %1$s</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_permissions_location">Location (for map pins)</string>
     <string name="settings_permissions_phone">Phone state (for carrier info)</string>
     <string name="settings_permissions_wifi">Wi-Fi state (for network info)</string>
-    <string name="settings_open_app_settings">Open app settings</string>
 
     <!-- About -->
     <string name="about_title">About CelluLook</string>
@@ -158,7 +142,7 @@
     <!-- Star Rating Guide -->
     <string name="star_guide_title">What do the stars mean?</string>
     <string name="star_guide_tap">Tap a star to rate</string>
-    <string name="star_guide_line">%1$d · %2$s: %3$s</string>
+    <string name="star_guide_line">%1$d Â· %2$s: %3$s</string>
     <string-array name="star_labels">
         <item>Unusable</item>
         <item>Poor</item>
@@ -170,7 +154,7 @@
         <item>Won\'t play</item>
         <item>Keeps buffering even at low quality</item>
         <item>Plays at low quality, some buffering</item>
-        <item>Smooth at 480p–720p, rare buffering</item>
+        <item>Smooth at 480pâ€“720p, rare buffering</item>
         <item>HD with no buffering</item>
     </string-array>
     <string-array name="star_guide_online_class">
@@ -204,10 +188,6 @@
 
 
     <!-- Errors -->
-    <string name="error_firebase_not_configured">Firebase isn\'t set up yet. Add app/google-services.json and rebuild.</string>
-    <string name="error_sign_in_failed">Couldn\'t sign in. Check your connection and try again.</string>
-    <string name="error_submit_failed">Failed to submit. Saved locally; will sync when online.</string>
-    <string name="error_no_location">Couldn\'t get location. Make sure GPS is on and permissions are granted.</string>
 
     <!-- Settings placeholder -->
     <string name="settings_version_fmt">Version %1$s</string>

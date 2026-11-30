@@ -1,8 +1,11 @@
+// Prints the Firestore rules that are live in Firebase, to compare with firestore.rules.
+// Usage (from the project root): node scripts/check-deployed-rules.js
+const path = require('path');
 const { GoogleAuth } = require('google-auth-library');
 
 (async () => {
   const auth = new GoogleAuth({
-    keyFilename: './serviceAccountKey.json',
+    keyFilename: path.join(__dirname, '..', 'serviceAccountKey.json'),
     scopes: ['https://www.googleapis.com/auth/cloud-platform'],
   });
   const token = await auth.getAccessToken();

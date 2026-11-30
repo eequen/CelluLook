@@ -3,18 +3,22 @@
  * old human-readable spotIds. Map them to the current Firestore spot IDs so
  * they appear in History with the right name and count toward spot ratings.
  *
- * Usage: node fix-orphan-reports.js
+ * One-time script, already run. Kept for reference.
+ * Usage (from the project root): node scripts/fix-orphan-reports.js
  */
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
+const path = require('path');
 
-if (!fs.existsSync('./serviceAccountKey.json')) {
+const KEY_PATH = path.join(__dirname, '..', 'serviceAccountKey.json');
+
+if (!fs.existsSync(KEY_PATH)) {
   console.error('serviceAccountKey.json not found');
   process.exit(1);
 }
 
-const app = initializeApp({ credential: cert('./serviceAccountKey.json') });
+const app = initializeApp({ credential: cert(KEY_PATH) });
 const db = getFirestore(app);
 
 const mapping = {

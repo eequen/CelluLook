@@ -1,10 +1,10 @@
 /**
  * Export Firestore data for backup (Step 0)
  * 
- * Usage:
+ * Usage (from the project root):
  * 1. Download serviceAccountKey.json from Firebase Console
- * 2. Place in project root
- * 3. Run: node export-firestore.js
+ * 2. Place it in the project root (never commit it)
+ * 3. Run: node scripts/export-firestore.js
  * 
  * Outputs: spots.json, reports.json, areas.json, users.json
  */
@@ -14,8 +14,11 @@ const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
 const path = require('path');
 
-const SERVICE_ACCOUNT_PATH = './serviceAccountKey.json';
-const OUTPUT_DIR = './firestore-backup';
+// Project root, so the script works from any folder
+const ROOT = path.join(__dirname, '..');
+
+const SERVICE_ACCOUNT_PATH = path.join(ROOT, 'serviceAccountKey.json');
+const OUTPUT_DIR = path.join(ROOT, 'firestore-backup');
 
 if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
   console.error(`❌ Service account key not found at ${SERVICE_ACCOUNT_PATH}`);
@@ -55,10 +58,7 @@ async function main() {
   await exportCollection('users', 'users.json');
 
   console.log('\n✅ Backup complete! Files saved to:', OUTPUT_DIR);
-  console.log('\nNext steps:');
-  console.log('1. Create spots.csv from spots.json with area mappings');
-  console.log('2. Run: node migrate-spots-to-areas.js');
-  console.log('3. Deploy firestore.rules to Firebase Console');
+  console.log('\nKeep firestore-backup/ out of git (it is in .gitignore).');
 
   process.exit(0);
 }

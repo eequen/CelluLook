@@ -1,6 +1,6 @@
 /**
- * One-time migration (Step 6): one area per campus spot, with coordinates.
- * REPLACES the old migrate-spots-to-areas.js.
+ * One-time migration: one area per campus spot, with coordinates.
+ * Already run. Kept for reference.
  *
  * Input: area-mapping.csv  (spotId,spotName,areaName,detail)
  *   - Default: areaName = spot name, detail empty (one area per spot).
@@ -15,16 +15,17 @@
  *   4. Deletes the old "migration-script" areas that nothing uses anymore.
  *   5. Shows a PREVIEW first and writes only after you type "yes".
  *
- * Run: node migrate-spots-to-areas.js
+ * Run (from the project root): node scripts/migrate-spots-to-areas.js
  */
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
+const path = require('path');
 const readline = require('readline');
 const csv = require('csv-parser');
 
-const KEY_PATH = './serviceAccountKey.json';
-const CSV_PATH = './area-mapping.csv';
+const KEY_PATH = path.join(__dirname, '..', 'serviceAccountKey.json');
+const CSV_PATH = path.join(__dirname, 'area-mapping.csv');
 
 // Same rule as Area.keyOf / Spot.keyOf in the app.
 const keyOf = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
