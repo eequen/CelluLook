@@ -15,7 +15,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideOut
 import androidx.compose.foundation.background
@@ -72,6 +74,7 @@ import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.util.FirebaseAuthHelper
 import com.wifind.app.util.SessionPrefs
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -96,6 +99,20 @@ fun WiFindNavGraph() {
         val done = user != null && (!user.isAnonymous || SessionPrefs.isGuestChosen(context))
         if (done) Routes.HOME else Routes.LANDING
     }
+    // The header and bottom bar change their layout only AFTER the old page has faded out.
+    // Doing it earlier made the page jump (and re-layout every frame) while it was still visible.
+    var barShown by remember { mutableStateOf(startRoute in Routes.WITH_NAV_BAR) }
+    var headerIsTab by remember { mutableStateOf(startRoute in Routes.TABS) }
+    var authShown by remember { mutableStateOf(startRoute == Routes.LANDING || startRoute == Routes.NAME_FORM) }
+    LaunchedEffect(showBar, onTab, isAuthScreen) {
+        delay(FADE_OUT_MS.toLong())
+        barShown = showBar
+        headerIsTab = onTab
+        authShown = isAuthScreen
+    }
+    // Only the full screen map animates the bars. Route changes are instant (the page is invisible then).
+    val barMs = if (currentRoute == Routes.SPOTS) FADE_MS else 0
+
     val scope = rememberCoroutineScope()
     var signInPending by remember { mutableStateOf(false) }
     var guestPending by remember { mutableStateOf(false) }
@@ -190,26 +207,26 @@ fun WiFindNavGraph() {
         containerColor = WiFindPalette.surface,
         topBar = {
             AnimatedVisibility(
-                visible = !isAuthScreen && !hideBars,
-                enter = expandVertically(tween(FADE_MS)) + fadeIn(tween(FADE_MS)),
-                exit = shrinkVertically(tween(FADE_MS)) + fadeOut(tween(FADE_MS)),
+                visible = !authShown && !hideBars,
+                enter = expandVertically(tween(barMs)) + fadeIn(tween(barMs)),
+                exit = shrinkVertically(tween(barMs)) + fadeOut(tween(barMs)),
             ) {
-                Column(Modifier.background(WiFindPalette.surface).animateContentSize()) {
-                    if (onTab) {
+                Column(Modifier.background(WiFindPalette.surface)) {
+                    if (headerIsTab) {
                         AppHeader()
                     } else {
                         Spacer(Modifier.statusBarsPadding())
                     }
-                    if (transport == Transport.OFFLINE && showBar) OfflineBanner()
+                    if (transport == Transport.OFFLINE && barShown) OfflineBanner()
                 }
             }
         },
         bottomBar = {
-            // Slides away instead of popping out, so the page does not jump
+            // Slides only for the full screen map; for route changes it switches while the page is hidden
             AnimatedVisibility(
-                visible = showBar && !isAuthScreen && !hideBars,
-                enter = slideInVertically(tween(FADE_MS)) { it } + fadeIn(tween(FADE_MS)),
-                exit = slideOutVertically(tween(FADE_MS)) { it } + fadeOut(tween(FADE_MS)),
+                visible = barShown && !authShown && !hideBars,
+                enter = slideInVertically(tween(barMs)) { it } + fadeIn(tween(barMs)),
+                exit = slideOutVertically(tween(barMs)) { it } + fadeOut(tween(barMs)),
             ) {
                 BottomNavBar(
                     currentRoute = currentRoute,
@@ -290,8 +307,6 @@ fun WiFindNavGraph() {
             composable(
                 Routes.ALL_SPOTS,
                 enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
                 popExitTransition = { slideOut() },
             ) {
                 AllSpotsScreen(
@@ -334,8 +349,6 @@ fun WiFindNavGraph() {
             composable(
                 Routes.HISTORY,
                 enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
                 popExitTransition = { slideOut() },
             ) {
                 HistoryScreen(onBack = { nav.popBackStack() })
@@ -343,8 +356,6 @@ fun WiFindNavGraph() {
             composable(
                 Routes.SETTINGS_IN_PROFILE,
                 enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
                 popExitTransition = { slideOut() },
             ) {
                 SettingsInProfileScreen(onBack = { nav.popBackStack() })
@@ -352,8 +363,6 @@ fun WiFindNavGraph() {
             composable(
                 Routes.ABOUT,
                 enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
                 popExitTransition = { slideOut() },
             ) {
                 AboutScreen(onBack = { nav.popBackStack() })
@@ -361,8 +370,6 @@ fun WiFindNavGraph() {
             composable(
                 Routes.RATE,
                 enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
                 popExitTransition = { slideOut() },
             ) {
                 RateScreen(
@@ -377,8 +384,7 @@ fun WiFindNavGraph() {
             composable(
                 Routes.RATE_SUCCESS,
                 arguments = listOf(navArgument("isNew") { type = NavType.BoolType }),
-                enterTransition = { fadeIn(tween(SLIDE_MS)) + scaleIn(tween(SLIDE_MS), initialScale = 0.96f) },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
+                enterTransition = { fadeIn(tween(SLIDE_MS, delayMillis = FADE_OUT_MS)) + scaleIn(tween(SLIDE_MS, delayMillis = FADE_OUT_MS), initialScale = 0.96f) },
             ) { entry ->
                 val isNew = entry.arguments?.getBoolean("isNew") ?: false
                 RateSuccessScreen(
@@ -399,12 +405,15 @@ fun WiFindNavGraph() {
 private const val FADE_MS = 220
 private const val FADE_OUT_MS = 90
 private const val SLIDE_MS = 300
+private const val SLIDE_DIVISOR = 14
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideIn(): EnterTransition =
-    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(SLIDE_MS)) + fadeIn(tween(SLIDE_MS))
+    // Small nudge + fade (after the old page is gone), not a full-width slide that overlaps the old page
+    fadeIn(tween(FADE_MS, delayMillis = FADE_OUT_MS)) +
+        slideInHorizontally(tween(FADE_MS, delayMillis = FADE_OUT_MS)) { it / SLIDE_DIVISOR }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideOut(): ExitTransition =
-    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(SLIDE_MS)) + fadeOut(tween(SLIDE_MS))
+    fadeOut(tween(FADE_OUT_MS)) + slideOutHorizontally(tween(FADE_OUT_MS)) { it / SLIDE_DIVISOR }
 
 private fun NavHostController.openTab(route: String) {
     navigate(route) {

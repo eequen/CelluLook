@@ -479,9 +479,11 @@ private fun NewAreaDialog(
                         name = it.take(AreaMatcher.MAX_AREA_NAME)
                         if (it.isNotBlank()) error = ""
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text(stringResource(R.string.rate_area_new_hint), style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.6f)) },
+                    // Placeholder (not label): the hint disappears as soon as the student types
+                    placeholder = { Text(stringResource(R.string.rate_area_new_hint), style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.4f)) },
+                    textStyle = WiFindType.body1,
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
                         focusedContainerColor = WiFindPalette.card,
                         unfocusedContainerColor = WiFindPalette.card,
@@ -498,7 +500,10 @@ private fun NewAreaDialog(
                         errorLabelColor = WiFindPalette.errorRed,
                     ),
                     isError = error.isNotBlank(),
-                    supportingText = { if (error.isNotBlank()) Text(error, style = WiFindType.caption, color = WiFindPalette.errorRed) },
+                    // No supporting text slot unless there is an error, so there is no empty gap
+                    supportingText = if (error.isNotBlank()) {
+                        { Text(error, style = WiFindType.caption, color = WiFindPalette.errorRed) }
+                    } else null,
                 )
                 val close = SpotNames.closeArea(name, areas)
                 if (close != null) {
@@ -508,7 +513,7 @@ private fun NewAreaDialog(
                         color = WiFindPalette.navy,
                         modifier = Modifier
                             .clickable { onUseExisting(close) }
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                            .padding(vertical = 8.dp),
                     )
                 }
             }
