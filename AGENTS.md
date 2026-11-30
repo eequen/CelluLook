@@ -30,7 +30,7 @@ In scope:
 - Purpose-based rating: streaming, online classes, uploading, downloading, browsing (1 to 5 stars each)
 - Spots list with average rating, best carrier, last-tested timestamp, purpose filter, **carrier filter (Globe/Smart/DITO/All)**
 - **Areas** group spots (Library, Canteen, Labs, etc.). The Rate screen has Area + Detail, auto-selects the nearest area (within 30 m), and has "New area"
-- Carrier comparison per spot (Globe, Smart, DITO) — **mobile data only**; best carrier is chosen by average rating (speed breaks ties)
+- Carrier comparison per spot (Globe, Smart, DITO) — **mobile data only**; best carrier is chosen by average rating (ties: latency for calls and browsing, download speed otherwise)
 - Freshness indicator (age of each result)
 - Offline viewing and queued uploads that sync when the connection returns
 - **Login**: Google or Guest (anonymous). Guests can browse; only Google users can rate. A guest who signs in with Google keeps the same uid (`linkWithCredential`)

@@ -180,6 +180,28 @@ class SpotStatsTest {
     }
 
     @Test
+    fun bestCarrier_latencyBreaksTieForBrowsing() {
+        val reports = listOf(
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.BROWSING to 5), 10.0, 50),
+            makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.BROWSING to 5), 50.0, 110),
+        )
+        val stats = SpotStats.carrierStats(reports, Purpose.BROWSING)
+
+        assertEquals(Carrier.GLOBE, SpotStats.bestCarrier(stats, Purpose.BROWSING))
+    }
+
+    @Test
+    fun bestCarrier_speedBreaksTieForDownloading() {
+        val reports = listOf(
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.DOWNLOADING to 5), 10.0, 50),
+            makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.DOWNLOADING to 5), 50.0, 110),
+        )
+        val stats = SpotStats.carrierStats(reports, Purpose.DOWNLOADING)
+
+        assertEquals(Carrier.SMART, SpotStats.bestCarrier(stats, Purpose.DOWNLOADING))
+    }
+
+    @Test
     fun carrierFilter_onHomeScreen_showsOnlySpotsWithThatCarrier() {
         val spot1 = makeSpot("s1", "Library")
         val spot2 = makeSpot("s2", "Canteen")
