@@ -1,0 +1,116 @@
+package com.wifind.app.ui.screens.rate
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Carrier
+import com.wifind.app.data.model.NetworkGen
+import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.WiFindRepository
+import com.wifind.app.device.LocationHelper
+import com.wifind.app.device.TestResult
+import com.wifind.app.ui.state.SharedState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class RateViewModel(app: Application) : AndroidViewModel(app) {
+
+    data class UiState(
+        val locationName: String = "",
+        val checked: Set<Purpose> = emptySet(),
+        val stars: Map<Purpose, Int> = emptyMap(),
+        val nameError: String? = null,
+        val ratingError: String? = null,
+        val submitError: String? = null,
+        val submitting: Boolean = false,
+        val manualCarrier: Carrier? = null,
+        val manualGen: NetworkGen? = null,
+    )
+
+    private val location = LocationHelper(app)
+
+    private val _ui = MutableStateFlow(UiState())
+    val ui: StateFlow<UiState> = _ui.asStateFlow()
+
+    fun setName(name: String) = _ui.update { it.copy(locationName = name, nameError = null, submitError = null) }
+
+    fun toggle(p: Purpose) = _ui.update {
+        val checked = if (p in it.checked) it.checked - p else it.checked + p
+        it.copy(checked = checked, stars = it.stars.filterKeys { k -> k in checked }, ratingError = null)
+    }
+
+    fun setStars(p: Purpose, value: Int) = _ui.update {
+        it.copy(checked = it.checked + p, stars = it.stars + (p to value), ratingError = null)
+    }
+
+    fun setManualCarrier(c: Carrier) = _ui.update { it.copy(manualCarrier = c) }
+
+    fun setManualGen(g: NetworkGen) = _ui.update { it.copy(manualGen = g) }
+
+    fun canPinSpots(): Boolean = location.canPinSpots()
+
+    fun submit(onDone: (isNewSpot: Boolean) -> Unit) {
+        val s = _ui.value
+        if (s.submitting) return
+        val test = SharedState.lastTest.value
+
+        val nameError = if (s.locationName.isBlank()) "Enter a location name" else null
+        val ratingError = when {
+            s.checked.isEmpty() -> "Select at least one task you tried here"
+            s.checked.any { (s.stars[it] ?: 0) == 0 } -> "Give a star rating for each task you selected"
+            else -> null
+        }
+        if (nameError != null || ratingError != null) {
+            _ui.update { it.copy(nameError = nameError, ratingError = ratingError) }
+            return
+        }
+        if (test == null) {
+            _ui.update { it.copy(submitError = "Run a connection test first, then add the location.") }
+            return
+        }
+
+        _ui.update { it.copy(submitting = true, submitError = null) }
+        viewModelScope.launch {
+            try {
+                val isNew = WiFindRepository.findByName(s.locationName) == null
+                val here = if (isNew) location.current() else null
+                val result = WiFindRepository.submit(
+                    spotName = s.locationName,
+                    lat = here?.latitude,
+                    lon = here?.longitude,
+                    test = withManualNetwork(test, s).report,
+                    ratings = s.stars.filterKeys { it in s.checked },
+                )
+                SharedState.lastTest.value = null
+                _ui.value = UiState()
+                onDone(result.isNewSpot)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                _ui.update { it.copy(submitting = false, submitError = e.message) }
+            } catch (e: Exception) {
+                _ui.update { it.copy(submitting = false, submitError = "Couldn't save your rating. Try again.") }
+            }
+        }
+    }
+}
+
+fun needsManualCarrier(test: TestResult): Boolean =
+    test.report.transport != Transport.WIFI && test.report.carrier == Carrier.UNKNOWN
+
+fun needsManualGen(test: TestResult): Boolean =
+    test.report.transport != Transport.WIFI && test.report.networkGen == NetworkGen.UNKNOWN
+
+fun withManualNetwork(test: TestResult, ui: RateViewModel.UiState): TestResult {
+    if (test.report.transport == Transport.WIFI) return test
+    val report = test.report.copy(
+        carrier = if (test.report.carrier == Carrier.UNKNOWN) ui.manualCarrier ?: Carrier.UNKNOWN else test.report.carrier,
+        networkGen = if (test.report.networkGen == NetworkGen.UNKNOWN) ui.manualGen ?: NetworkGen.UNKNOWN else test.report.networkGen,
+    )
+    return TestResult(report)
+}

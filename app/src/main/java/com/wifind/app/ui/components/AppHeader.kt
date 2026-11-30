@@ -26,10 +26,6 @@ import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 
-/**
- * AppHeader: logo tile + name + tagline on the left, settings gear on the
- * right, thin divider below (UI_SPEC §4.1).
- */
 @Composable
 fun AppHeader(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
@@ -62,6 +58,7 @@ fun AppHeader(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
                     painter = AppIcons.settings(),
                     contentDescription = stringResource(R.string.settings_title),
                     tint = WiFindPalette.ink,
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
