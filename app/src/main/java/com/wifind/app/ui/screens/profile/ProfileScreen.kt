@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -75,9 +76,12 @@ fun ProfileScreen(
     val allReports by WiFindRepository.reports.collectAsState()
     val ratingCount = remember(allReports, uid) { allReports.count { it.uid == uid } }
 
-    var firstName by remember { mutableStateOf("") }
-    var lastName by remember { mutableStateOf("") }
-    var displayName by remember { mutableStateOf("") }
+    // Start from the last known name so the Profile tab never flashes "Guest"
+    val cached = remember(uid) { WiFindRepository.cachedProfile(uid) }
+    var loaded by remember(uid) { mutableStateOf(cached != null) }
+    var firstName by remember(uid) { mutableStateOf(cached?.firstName ?: "") }
+    var lastName by remember(uid) { mutableStateOf(cached?.lastName ?: "") }
+    var displayName by remember(uid) { mutableStateOf(cached?.displayName ?: "") }
     var showEdit by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid, isGuest) {
@@ -94,12 +98,21 @@ fun ProfileScreen(
                     lastName = (if (parts.size > 1) parts.last() else "").take(MAX_LAST_NAME)
                 }
             }
-        } else {
-            displayName = ""
+            loaded = true
         }
     }
 
-    val shownName = if (isGuest || displayName.isBlank()) stringResource(R.string.profile_anonymous) else displayName
+    val guestLabel = stringResource(R.string.profile_anonymous)
+    val googleName = remember(uid) { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.displayName.orEmpty() }
+    // Blank while the name is still loading (a grey bar is shown instead of the text)
+    val nameLoading = !isGuest && displayName.isBlank() && !loaded
+    val shownName = when {
+        isGuest -> guestLabel
+        displayName.isNotBlank() -> displayName
+        nameLoading -> ""
+        googleName.isNotBlank() -> googleName
+        else -> guestLabel
+    }
 
     Column(
         Modifier
@@ -125,20 +138,29 @@ fun ProfileScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    shownName.firstOrNull()?.uppercase() ?: "?",
+                    shownName.firstOrNull()?.uppercase() ?: "",
                     style = WiFindType.heading1.copy(fontSize = 28.sp),
                     color = WiFindPalette.onNavy,
                     fontWeight = FontWeight.Bold,
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(
-                    shownName,
-                    style = WiFindType.sectionHeading,
-                    color = WiFindPalette.ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (nameLoading) {
+                    Box(
+                        Modifier
+                            .width(140.dp)
+                            .height(20.dp)
+                            .background(WiFindPalette.ink.copy(alpha = 0.08f), RoundedCornerShape(6.dp)),
+                    )
+                } else {
+                    Text(
+                        shownName,
+                        style = WiFindType.sectionHeading,
+                        color = WiFindPalette.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (isGuest) {
                     Text(
                         stringResource(R.string.profile_anon_hint),

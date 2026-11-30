@@ -29,6 +29,7 @@ import com.wifind.app.ui.components.ratingColor
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.util.Constants
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -47,7 +48,7 @@ class CampusMapController {
     fun locate() {
         val here = myLocation?.myLocation
         val target = here ?: GeoPoint(Constants.CAMPUS_LAT, Constants.CAMPUS_LON)
-        map?.controller?.animateTo(target, Constants.CAMPUS_ZOOM, 600L)
+        map?.controller?.animateTo(target, Constants.CAMPUS_ZOOM + 1, 600L)
     }
 
     fun focus(lat: Double, lon: Double) {
@@ -79,6 +80,13 @@ fun CampusMap(
             maxZoomLevel = 20.0
             this.controller.setZoom(Constants.CAMPUS_ZOOM)
             this.controller.setCenter(GeoPoint(Constants.CAMPUS_LAT, Constants.CAMPUS_LON))
+            // Once the map has a size, zoom so the campus fills the view (not too far out)
+            addOnFirstLayoutListener { _, _, _, _, _ ->
+                val lats = Constants.CAMPUS_OUTLINE.map { it.first }
+                val lons = Constants.CAMPUS_OUTLINE.map { it.second }
+                val box = BoundingBox(lats.maxOrNull()!!, lons.maxOrNull()!!, lats.minOrNull()!!, lons.minOrNull()!!)
+                zoomToBoundingBox(box, false, (12 * context.resources.displayMetrics.density).toInt())
+            }
             overlays.add(
                 Polyline(this).apply {
                     setPoints(Constants.CAMPUS_OUTLINE.map { (lat, lon) -> GeoPoint(lat, lon) })

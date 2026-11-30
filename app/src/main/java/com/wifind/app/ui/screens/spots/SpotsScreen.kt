@@ -6,7 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -189,22 +195,28 @@ fun SpotsScreen(
     LaunchedEffect(refresh) { vm.refreshLocation() }
     val locationAllowed = remember(refresh) { LocationHelper(context).hasPermission() }
 
+    // Everything that changes between normal and full screen is animated, so it is smooth both ways
+    val hPad by animateDpAsState(if (fullScreen) 0.dp else WiFindDimens.screenHPadding, tween(FULLSCREEN_MS), label = "hPad")
+    val vPad by animateDpAsState(if (fullScreen) 0.dp else 12.dp, tween(FULLSCREEN_MS), label = "vPad")
+    val corner by animateDpAsState(if (fullScreen) 0.dp else WiFindDimens.cardRadius, tween(FULLSCREEN_MS), label = "corner")
+    val elevation by animateDpAsState(if (fullScreen) 0.dp else 3.dp, tween(FULLSCREEN_MS), label = "elevation")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(
-                horizontal = if (fullScreen) 0.dp else WiFindDimens.screenHPadding,
-                vertical = if (fullScreen) 0.dp else 12.dp,
-            ),
+            .padding(horizontal = hPad, vertical = vPad),
     ) {
-        if (!fullScreen) {
-            ScreenTitle(stringResource(R.string.spots_title), stringResource(R.string.spots_subtitle))
-            Spacer(Modifier.height(10.dp))
+        AnimatedVisibility(visible = !fullScreen) {
+            Column {
+                ScreenTitle(stringResource(R.string.spots_title), stringResource(R.string.spots_subtitle))
+                Spacer(Modifier.height(10.dp))
+            }
         }
 
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize()) {
-                if (!fullScreen) {
+                AnimatedVisibility(visible = !fullScreen) {
+                    Column {
                     WiTextField(
                         value = query,
                         onValueChange = vm::setQuery,
@@ -220,14 +232,15 @@ fun SpotsScreen(
                         onSelect = vm::setCarrierFilter,
                     )
                     Spacer(Modifier.height(10.dp))
+                    }
                 }
 
-                val shape = RoundedCornerShape(if (fullScreen) 0.dp else WiFindDimens.cardRadius)
+                val shape = RoundedCornerShape(corner)
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .shadow(if (fullScreen) 0.dp else 3.dp, shape, clip = false)
+                        .shadow(elevation, shape, clip = false)
                         .clip(shape)
                         .background(WiFindPalette.connectionCard),
                 ) {
@@ -242,13 +255,16 @@ fun SpotsScreen(
                             modifier = Modifier.fillMaxSize(),
                             locationAllowed = locationAllowed,
                         )
-                        if (fullScreen) {
+                        // Not AnimatedVisibility directly: inside Box nested in Column it resolves to
+                        // the ColumnScope overload and fails to compile. See FullScreenFade below.
+                        FullScreenFade(
+                            visible = fullScreen,
+                            modifier = Modifier.align(Alignment.TopStart),
+                        ) {
                             CarrierFilterChips(
                                 selected = carrierFilter,
                                 onSelect = vm::setCarrierFilter,
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(10.dp),
+                                modifier = Modifier.padding(10.dp),
                             )
                         }
                         // Task filter, map buttons, and (full screen only) the tapped spot card
@@ -278,21 +294,25 @@ fun SpotsScreen(
                                     onFullScreenToggle = { vm.setFullScreen(!fullScreen) },
                                 )
                             }
-                            if (fullScreen && selectedSummary != null) {
-                                Spacer(Modifier.height(10.dp))
-                                FullScreenSpotCard(
-                                    summary = selectedSummary,
-                                    filter = filter,
-                                    onCompare = {
-                                        vm.setFullScreen(false)
-                                        onCompareSpot(selectedSummary.spot.id)
-                                    },
-                                    onClose = vm::backToConnection,
-                                )
+                            AnimatedVisibility(visible = fullScreen && selectedSummary != null) {
+                                selectedSummary?.let { sel ->
+                                    Column {
+                                        Spacer(Modifier.height(10.dp))
+                                        FullScreenSpotCard(
+                                            summary = sel,
+                                            filter = filter,
+                                            onCompare = {
+                                                vm.setFullScreen(false)
+                                                onCompareSpot(sel.spot.id)
+                                            },
+                                            onClose = vm::backToConnection,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                    if (!fullScreen) {
+                    AnimatedVisibility(visible = !fullScreen) {
                         Box(Modifier.fillMaxWidth().background(WiFindPalette.connectionCard)) {
                             when (val p = panel) {
                                 SpotsPanel.Connection -> ConnectionPanel(
@@ -404,7 +424,11 @@ private fun CarrierFilterChips(
             val isSel = carrier == selected
             Box(
                 Modifier
-                    .clickable { onSelect(carrier) }
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { onSelect(carrier) }
                     .background(
                         if (isSel) WiFindPalette.navy else WiFindPalette.surface,
                         RoundedCornerShape(20.dp)
@@ -701,5 +725,28 @@ private fun SpotPanel(summary: SpotSummary, filter: Purpose?, carrierFilter: Car
                 BackCircle(onClick = onBack, size = 26.dp)
             }
         }
+    }
+}
+
+private const val FULLSCREEN_MS = 260
+
+/**
+ * Fade wrapper that lives outside any layout scope, so AnimatedVisibility resolves to the
+ * top-level overload. Calling it directly inside Box { } nested in Column { } fails because
+ * the outer ColumnScope receiver is blocked by the Compose DSL marker.
+ */
+@Composable
+private fun FullScreenFade(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(tween(FULLSCREEN_MS)),
+        exit = fadeOut(tween(FULLSCREEN_MS)),
+    ) {
+        content()
     }
 }

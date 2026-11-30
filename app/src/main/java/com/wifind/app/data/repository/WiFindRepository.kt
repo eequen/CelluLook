@@ -239,9 +239,15 @@ object WiFindRepository {
         areasLoaded = false
         _loading.value = false
         listenUid = null
+        profileCache.clear()
         googleSignInClient?.signOut()
         auth.signOut()
     }
+
+    private val profileCache = HashMap<String, UserProfile>()
+
+    /** Last known profile of this user, so Profile can show the name right away. */
+    fun cachedProfile(uid: String): UserProfile? = profileCache[uid]
 
     /** Saved profile name. first/last can be blank for profiles saved before the split. */
     data class UserProfile(val firstName: String, val lastName: String, val displayName: String)
@@ -255,13 +261,13 @@ object WiFindRepository {
         db.collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
                 val display = doc.getString("displayName") ?: doc.getString("name") ?: ""
-                if (cont.isActive) cont.resume(
-                    UserProfile(
-                        firstName = doc.getString("firstName") ?: "",
-                        lastName = doc.getString("lastName") ?: "",
-                        displayName = display,
-                    )
+                val profile = UserProfile(
+                    firstName = doc.getString("firstName") ?: "",
+                    lastName = doc.getString("lastName") ?: "",
+                    displayName = display,
                 )
+                if (display.isNotBlank()) profileCache[uid] = profile
+                if (cont.isActive) cont.resume(profile)
             }
             .addOnFailureListener { if (cont.isActive) cont.resume(null) }
     }
@@ -288,7 +294,10 @@ object WiFindRepository {
                 ),
                 com.google.firebase.firestore.SetOptions.merge(),
             )
-                .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                .addOnSuccessListener {
+                    profileCache[uid] = UserProfile(first, last, "$first $last".trim().take(30))
+                    if (cont.isActive) cont.resume(true)
+                }
                 .addOnFailureListener { if (cont.isActive) cont.resume(false) }
         }
 

@@ -8,10 +8,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -187,7 +189,11 @@ fun WiFindNavGraph() {
     Scaffold(
         containerColor = WiFindPalette.surface,
         topBar = {
-            if (!isAuthScreen && !hideBars) {
+            AnimatedVisibility(
+                visible = !isAuthScreen && !hideBars,
+                enter = expandVertically(tween(FADE_MS)) + fadeIn(tween(FADE_MS)),
+                exit = shrinkVertically(tween(FADE_MS)) + fadeOut(tween(FADE_MS)),
+            ) {
                 Column(Modifier.background(WiFindPalette.surface).animateContentSize()) {
                     if (onTab) {
                         AppHeader()
