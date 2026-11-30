@@ -52,10 +52,12 @@ app/src/main/java/com/wifind/app/
 - READ_PHONE_STATE (carrier / signal; degrade gracefully on dual-SIM)
 
 ## Development Plan
-- Day 1: setup, Firebase, anonymous auth, scope freeze
-- Day 2: Wi-Fi + cellular retrieval + permissions
-- Day 3: report form + Firestore save
-- Day 4: spots list + ratings + purpose filters
-- Day 5: speed/latency test + carrier comparison
-- Day 6: offline mode + background sync
-- Day 7: field testing + seed spots + demo prep
+- Week 1: project setup, Firebase configuration, anonymous authentication, and
+  MVP scope confirmation
+- Week 2: Wi-Fi and cellular data collection, connectivity monitoring, and
+  permission handling
+- Week 3: connectivity report form and Firestore report submission
+- Week 4: campus spots list, ratings, and purpose filters
+- Week 5: download speed and latency testing, plus carrier comparison
+- Week 6: offline report handling, background sync, physical-device testing,
+  and demo preparation
