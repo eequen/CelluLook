@@ -59,6 +59,9 @@ service cloud.firestore {
         && request.resource.data.spotId.size() > 0
         && request.resource.data.carrier is string
         && request.resource.data.transport is string
+        // Only mobile data tests can be submitted (Wi-Fi is blocked in the app too).
+        && request.resource.data.transport != 'WIFI'
+        && request.resource.data.carrier != 'WIFI'
         && request.resource.data.createdEpochMs is int
         && optNumber(request.resource.data, 'downloadMbps')
         && optNumber(request.resource.data, 'latencyMs')
@@ -73,7 +76,8 @@ service cloud.firestore {
         && request.auth.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['ratingStreaming', 'ratingOnlineClasses', 'ratingUpload',
-                       'ratingDownload', 'ratingBrowsing'])
+                       'ratingDownload', 'ratingBrowsing', 'updatedEpochMs'])
+        && request.resource.data.get('updatedEpochMs', 0) is int
         && validRating(request.resource.data, 'ratingStreaming')
         && validRating(request.resource.data, 'ratingOnlineClasses')
         && validRating(request.resource.data, 'ratingUpload')
@@ -110,7 +114,11 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
-        && request.resource.data.displayName.size() <= 30;
+        && request.resource.data.displayName.size() <= 30
+        && request.resource.data.get('firstName', '') is string
+        && request.resource.data.get('lastName', '') is string
+        && request.resource.data.get('firstName', '').size() <= 15
+        && request.resource.data.get('lastName', '').size() <= 14;
 
       allow delete: if signedIn() && request.auth.uid == uid;
     }

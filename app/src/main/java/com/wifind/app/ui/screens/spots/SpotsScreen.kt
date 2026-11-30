@@ -626,17 +626,18 @@ private fun ResultsPanel(result: TestResult, onBack: () -> Unit, onAddLocation: 
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        // Wi-Fi note
-        if (result.report.transport == Transport.WIFI) {
-            Text(
-                stringResource(R.string.rate_wifi_note),
-                style = WiFindType.caption.copy(fontWeight = FontWeight.Medium),
-                color = WiFindPalette.navy,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
+        val onWifi = result.report.transport == Transport.WIFI || result.report.carrier == Carrier.WIFI
         Spacer(Modifier.height(10.dp))
-        PrimaryButton(text = "Add Location", onClick = onAddLocation)
+        if (onWifi) {
+            // Only mobile data tests can be rated, so there is no Add Location on Wi-Fi.
+            Text(
+                stringResource(R.string.rate_wifi_blocked),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Medium),
+                color = WiFindPalette.errorRed,
+            )
+        } else {
+            PrimaryButton(text = "Add Location", onClick = onAddLocation)
+        }
     }
 }
 

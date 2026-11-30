@@ -174,6 +174,12 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
 
+        // Only mobile data tests can be rated. The UI hides Submit on Wi-Fi; this is the backstop.
+        if (test.report.transport == Transport.WIFI || test.report.carrier == Carrier.WIFI) {
+            _ui.update { it.copy(submitError = "You're on Wi-Fi. Turn off Wi-Fi, test again on mobile data, then rate.") }
+            return
+        }
+
         _ui.update { it.copy(submitting = true, submitError = null) }
         viewModelScope.launch {
             try {

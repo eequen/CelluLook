@@ -332,28 +332,29 @@ fun RateScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // Submit button
-        PrimaryButton(
-            text = if (ui.value.submitting) stringResource(R.string.rate_submitting) else stringResource(R.string.rate_submit),
-            onClick = { vm.submit(onSubmitted) },
-            loading = ui.value.submitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Submit button (not available on Wi-Fi: only mobile data tests can be rated)
+        val onWifi = currentTest != null &&
+            (currentTest.report.transport == Transport.WIFI || currentTest.report.carrier == Carrier.WIFI)
+        if (onWifi) {
+            Text(
+                stringResource(R.string.rate_wifi_blocked),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Medium),
+                color = WiFindPalette.errorRed,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            PrimaryButton(
+                text = if (ui.value.submitting) stringResource(R.string.rate_submitting) else stringResource(R.string.rate_submit),
+                onClick = { vm.submit(onSubmitted) },
+                loading = ui.value.submitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (ui.value.submitError != null) {
             Spacer(Modifier.height(12.dp))
             Text(ui.value.submitError!!, style = WiFindType.cardSubtitle, color = WiFindPalette.errorRed, textAlign = TextAlign.Center)
-        }
-
-        // Wi-Fi test note
-        if (currentTest != null && currentTest.report.transport == Transport.WIFI) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                stringResource(R.string.rate_wifi_note),
-                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Medium),
-                color = WiFindPalette.navy,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 

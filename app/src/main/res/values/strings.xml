@@ -79,6 +79,7 @@
     <string name="rate_no_test">No connection test yet</string>
     <string name="rate_no_test_msg">Go back to Spots and tap Test my connection first.</string>
     <string name="rate_wifi_note">Wi-Fi test — not counted in carrier ratings.</string>
+    <string name="rate_wifi_blocked">You\'re on Wi-Fi. Turn off Wi-Fi and test again on mobile data to rate this spot.</string>
     <string name="rate_success_title">Ratings Submitted Successfully!</string>
     <string name="rate_success_new">Location added! Your experience helps other students find the best spots for their needs!</string>
     <string name="rate_success_existing">Your experience helps other students find the best spots for their needs!</string>
@@ -104,7 +105,7 @@
     <!-- Profile -->
     <string name="profile_title">Profile</string>
     <string name="profile_history">My Ratings History</string>
-    <string name="profile_settings">Settings</string>
+    <string name="profile_permissions_sub">Location, phone and Wi-Fi access</string>
     <string name="profile_about">About CelluLook</string>
     <string name="profile_logout">Log out</string>
     <string name="profile_anonymous">Guest</string>
@@ -119,11 +120,27 @@
     <string name="history_edit">Edit rating</string>
     <string name="history_delete">Delete</string>
     <string name="history_confirm_delete">Delete this rating?</string>
+    <string name="history_confirm_delete_body">This can\'t be undone.</string>
     <string name="history_deleted">Rating deleted.</string>
     <string name="history_unknown_spot">Unknown spot</string>
     <string name="history_cancel">Cancel</string>
     <string name="history_edit_rating_title">Edit rating</string>
     <string name="history_save">Save</string>
+    <string name="history_failed">Couldn\'t save the change. Check your connection and try again.</string>
+    <string name="history_edited">Edited %1$s</string>
+    <string name="history_not_rated">Not rated</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_name_save_failed">Couldn\'t save your name. Try again.</string>
+    <string name="profile_history_none">No ratings yet</string>
+    <string name="profile_history_count">%1$d ratings. View, edit or delete</string>
+    <string name="profile_about_sub">What CelluLook is and how ratings work</string>
+    <string name="about_ratings_title">How ratings work</string>
+    <string name="about_ratings_body">Rate each task from 1 to 5 stars. Ratings can only be submitted from a mobile data test, so turn off Wi-Fi before you test.</string>
+    <string name="about_view_guide">View star rating guide</string>
+    <string name="about_credits_title">Credits</string>
+    <string name="about_credit_campus">Made for BatStateU Alangilan students</string>
+    <string name="about_credit_osm">OpenStreetMap tiles via osmdroid</string>
+    <string name="about_credit_firebase">Firebase Firestore and Auth</string>
 
     <!-- Settings (in Profile) -->
     <string name="settings_version">Version %1$s</string>
@@ -135,7 +152,7 @@
 
     <!-- About -->
     <string name="about_title">About CelluLook</string>
-    <string name="about_description">CelluLook helps BatStateU students find the best mobile data spots on campus. Submit your connection tests and ratings to help others!\n\nBuilt for CS 312: Mobile Computing.\n\nTagline: "Find where you can actually connect."</string>
+    <string name="about_description">CelluLook helps BatStateU students find the best mobile data spots on campus. Submit your connection tests and ratings to help others!\n\nTagline: "Find where you can actually connect."</string>
     <string name="about_version">Version %1$s</string>
 
     <!-- Star Rating Guide -->
