@@ -157,16 +157,26 @@ class SpotStatsTest {
     }
 
     @Test
-    fun bestCarrier_prefersSpeedForOverall() {
+    fun bestCarrier_prefersRatingForOverall() {
         val reports = listOf(
-            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5), 10.0),
-            makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.STREAMING to 3), 50.0),
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5), 10.0), // high rating, low speed
+            makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.STREAMING to 3), 50.0), // low rating, high speed
         )
         val stats = SpotStats.carrierStats(reports, null)
-        val best = SpotStats.bestCarrier(stats, null)
 
-        // For overall, speed should be preferred
-        assertEquals(Carrier.SMART, best)
+        // Overall also follows the rating, so it matches the Avg rating row
+        assertEquals(Carrier.GLOBE, SpotStats.bestCarrier(stats, null))
+    }
+
+    @Test
+    fun bestCarrier_speedBreaksRatingTie() {
+        val reports = listOf(
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 4), 10.0),
+            makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.STREAMING to 4), 50.0),
+        )
+        val stats = SpotStats.carrierStats(reports, null)
+
+        assertEquals(Carrier.SMART, SpotStats.bestCarrier(stats, null))
     }
 
     @Test

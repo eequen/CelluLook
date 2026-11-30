@@ -103,13 +103,17 @@ object SpotStats {
         }
     }
 
-    fun bestCarrier(stats: List<CarrierStats>, purpose: Purpose?): Carrier? {
+    /**
+     * Best carrier = highest average rating (same formula as the spot rating).
+     * Speed only breaks ties, or decides when no carrier has any rating.
+     * `purpose` is already applied inside the stats, so it is not needed here.
+     */
+    fun bestCarrier(stats: List<CarrierStats>, @Suppress("UNUSED_PARAMETER") purpose: Purpose? = null): Carrier? {
         val withData = stats.filter { it.reportCount > 0 }
         if (withData.isEmpty()) return null
-        val byRating = withData.filter { it.avgRating != null }.maxByOrNull { it.avgRating!! }
-        val bySpeed = withData.filter { it.avgDownloadMbps != null }.maxByOrNull { it.avgDownloadMbps!! }
-        return if (purpose != null) (byRating ?: bySpeed)?.carrier
-        else (bySpeed ?: byRating)?.carrier
+        return withData.maxWithOrNull(
+            compareBy<CarrierStats>({ it.avgRating ?: -1.0 }, { it.avgDownloadMbps ?: -1.0 })
+        )?.carrier
     }
 
     private fun List<Double>.averageOrNull(): Double? = if (isEmpty()) null else average()
