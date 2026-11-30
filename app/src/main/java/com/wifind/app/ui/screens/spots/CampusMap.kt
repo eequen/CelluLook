@@ -92,6 +92,10 @@ fun CampusMap(
                     setPoints(Constants.CAMPUS_OUTLINE.map { (lat, lon) -> GeoPoint(lat, lon) })
                     outlinePaint.color = WiFindPalette.navyDark.toArgb()
                     outlinePaint.strokeWidth = 6f
+                    // The border is decoration only: without this, tapping it opens
+                    // osmdroid's default (empty) info bubble
+                    infoWindow = null
+                    setOnClickListener { _, _, _ -> false }
                 }
             )
         }
