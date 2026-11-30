@@ -17,17 +17,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.wifind.app.R
 import com.wifind.app.ui.icons.AppIcons
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
-import com.wifind.app.ui.theme.WiFindTheme
 import com.wifind.app.ui.theme.WiFindType
 
 @Composable
-fun AppHeader(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AppHeader(
+    onSettingsClick: () -> Unit,
+    showSettings: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
         Row(
             modifier = Modifier
@@ -53,13 +55,15 @@ fun AppHeader(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
                     color = WiFindPalette.ink,
                 )
             }
-            IconButton(onClick = onSettingsClick) {
-                Icon(
-                    painter = AppIcons.settings(),
-                    contentDescription = stringResource(R.string.settings_title),
-                    tint = WiFindPalette.ink,
-                    modifier = Modifier.size(22.dp),
-                )
+            if (showSettings) {
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        painter = AppIcons.settings(),
+                        contentDescription = stringResource(R.string.settings_title),
+                        tint = WiFindPalette.ink,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
         HorizontalDivider(
@@ -67,13 +71,5 @@ fun AppHeader(onSettingsClick: () -> Unit, modifier: Modifier = Modifier) {
             thickness = WiFindDimens.hairline,
             color = WiFindPalette.cardBorder,
         )
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
-@Composable
-private fun AppHeaderPreview() {
-    WiFindTheme {
-        AppHeader(onSettingsClick = {})
     }
 }

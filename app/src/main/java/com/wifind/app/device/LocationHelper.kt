@@ -5,14 +5,18 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
-import androidx.core.location.LocationManagerCompat
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 class LocationHelper(private val context: Context) {
+
+    private val fusedClient: FusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(context)
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -20,38 +24,33 @@ class LocationHelper(private val context: Context) {
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
 
-    fun isLocationOn(): Boolean {
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
-        return LocationManagerCompat.isLocationEnabled(lm)
-    }
-
-    fun canPinSpots(): Boolean = hasPermission() && isLocationOn()
+    fun canPinSpots(): Boolean = hasPermission()
 
     @Suppress("MissingPermission")
-    suspend fun current(timeoutMs: Long = 6_000): Location? {
-        if (!hasPermission()) return null
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
-        if (providers.isEmpty()) return null
+    suspend fun current(timeoutMs: Long = 8_000): Location? =
+        currentWithAccuracy(timeoutMs)?.first
 
-        val fresh = withTimeoutOrNull(timeoutMs) {
-            suspendCancellableCoroutine<Location?> { cont ->
-                val signal = CancellationSignal()
-                cont.invokeOnCancellation { signal.cancel() }
-                try {
-                    LocationManagerCompat.getCurrentLocation(
-                        lm, providers.first(), signal, ContextCompat.getMainExecutor(context)
-                    ) { loc -> if (cont.isActive) cont.resume(loc) }
-                } catch (_: Exception) {
-                    if (cont.isActive) cont.resume(null)
-                }
+    @Suppress("MissingPermission")
+    suspend fun currentWithAccuracy(timeoutMs: Long = 8_000): Pair<Location?, Float>? {
+        if (!hasPermission()) return null
+        return withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine<Pair<Location?, Float>?> { cont ->
+                val cancellation = CancellationTokenSource()
+                cont.invokeOnCancellation { cancellation.cancel() }
+                fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellation.token)
+                    .addOnSuccessListener { loc ->
+                        if (cont.isActive) cont.resume(loc to (loc?.accuracy ?: 0f))
+                    }
+                    .addOnFailureListener {
+                        if (cont.isActive) cont.resume(null)
+                    }
             }
         }
-        if (fresh != null) return fresh
+    }
 
-        return providers
-            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.time }
+    fun isLocationOn(): Boolean {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+               locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
     }
 }

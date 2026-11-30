@@ -17,4 +17,7 @@ object WiFindPalette {
     val ratingPoor = Color(0xFFD32F2F)
     val errorRed = Color(0xFFC62828)
     val onNavy = Color(0xFFFFFFFF)
+    val carrierGlobe = Color(0xFF0066FF)
+    val carrierSmart = Color(0xFFEE1C25)
+    val carrierDito = Color(0xFFE4002B)
 }

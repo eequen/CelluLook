@@ -3,6 +3,7 @@ package com.wifind.app.ui.screens.rate
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Area
 import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
@@ -30,6 +31,13 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
         val submitting: Boolean = false,
         val manualCarrier: Carrier? = null,
         val manualGen: NetworkGen? = null,
+        // New: Area/Detail fields
+        val areaId: String? = null,
+        val areaName: String? = null,
+        val detail: String? = "",
+        val areas: List<Area> = emptyList(),
+        val nearestArea: Area? = null,
+        val showNewAreaDialog: Boolean = false,
     )
 
     private val location = LocationHelper(app)
@@ -52,7 +60,46 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setManualGen(g: NetworkGen) = _ui.update { it.copy(manualGen = g) }
 
+    fun setArea(area: Area?) = _ui.update { 
+        it.copy(
+            areaId = area?.id, 
+            areaName = area?.name,
+            detail = if (area != null && area != it.nearestArea) "" else it.detail
+        ) 
+    }
+
+    fun setDetail(detail: String) = _ui.update { it.copy(detail = detail) }
+
+    fun setShowNewAreaDialog(show: Boolean) = _ui.update { it.copy(showNewAreaDialog = show) }
+
     fun canPinSpots(): Boolean = location.canPinSpots()
+
+    /** Find nearest area from the list within 30m. */
+    fun findNearestArea(lat: Double, lon: Double, areas: List<Area>): Area? {
+        if (areas.none { it.hasLocation }) return null
+        var nearest: Area? = null
+        var nearestDist = 30.0 + 1.0
+        for (area in areas) {
+            if (!area.hasLocation) continue
+            val d = distanceMeters(lat, lon, area.lat!!, area.lon!!)
+            if (d < nearestDist) {
+                nearestDist = d
+                nearest = area
+            }
+        }
+        return if (nearestDist <= 30.0) nearest else null
+    }
+
+    private fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val R = 6371000.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2)
+        val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+        return R * c
+    }
 
     fun submit(onDone: (isNewSpot: Boolean) -> Unit) {
         val s = _ui.value
@@ -79,12 +126,16 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val isNew = WiFindRepository.findByName(s.locationName) == null
                 val here = if (isNew) location.current() else null
+                val testWithManual = withManualNetwork(test, s)
                 val result = WiFindRepository.submit(
                     spotName = s.locationName,
                     lat = here?.latitude,
                     lon = here?.longitude,
-                    test = withManualNetwork(test, s).report,
+                    test = testWithManual.report,
                     ratings = s.stars.filterKeys { it in s.checked },
+                    areaId = s.areaId,
+                    area = s.areaName,
+                    detail = s.detail,
                 )
                 SharedState.lastTest.value = null
                 _ui.value = UiState()

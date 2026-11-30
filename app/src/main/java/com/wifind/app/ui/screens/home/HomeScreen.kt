@@ -1,8 +1,12 @@
 package com.wifind.app.ui.screens.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,20 +31,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wifind.app.R
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.repository.SpotStats
 import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.ui.components.BackTitleRow
 import com.wifind.app.ui.components.NoticeCard
 import com.wifind.app.ui.components.SpotCard
 import com.wifind.app.ui.icons.AppIcons
+import com.wifind.app.ui.state.SharedState
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
@@ -52,9 +64,14 @@ fun HomeScreen(
     onGoToSpots: () -> Unit,
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
+    val reports by WiFindRepository.reports.collectAsState()
     val loading by WiFindRepository.loading.collectAsState()
+    val error by WiFindRepository.error.collectAsState()
     val configured by WiFindRepository.isConfigured.collectAsState()
-    val top = SpotStats.recommended(summaries).take(3)
+    var carrierFilter by remember { mutableStateOf<Carrier?>(null) }
+    
+    // Filter recommended by carrier
+    val top = SpotStats.recommendedByCarrier(summaries, carrierFilter, reports).take(3)
 
     Column(
         modifier = Modifier
@@ -75,6 +92,14 @@ fun HomeScreen(
         )
 
         Spacer(Modifier.height(28.dp))
+
+        // Carrier filter chips
+        CarrierFilterChips(
+            selected = carrierFilter,
+            onSelect = { carrierFilter = it },
+        )
+        Spacer(Modifier.height(14.dp))
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Recommended Spots",
@@ -109,8 +134,22 @@ fun HomeScreen(
                 "Firebase isn't set up yet",
                 "Add app/google-services.json to the project and rebuild to see shared ratings.",
             )
-            loading -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                CircularProgressIndicator(color = WiFindPalette.navy, modifier = Modifier.padding(24.dp))
+            error != null -> NoticeCard(
+                stringResource(R.string.home_load_error_title),
+                stringResource(R.string.home_load_error_body, error ?: ""),
+                modifier = Modifier.clickable { WiFindRepository.refresh() },
+            )
+            loading -> Column(
+                Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator(color = WiFindPalette.navy)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    stringResource(R.string.home_loading),
+                    style = WiFindType.caption,
+                    color = WiFindPalette.ink.copy(alpha = 0.6f),
+                )
             }
             top.isEmpty() -> NoticeCard(
                 "No rated spots yet",
@@ -119,6 +158,47 @@ fun HomeScreen(
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(WiFindDimens.spotCardSpacing)) {
                 top.forEach { s -> SpotCard(s, onClick = { onSpotClick(s.spot.id) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarrierFilterChips(
+    selected: Carrier?,
+    onSelect: (Carrier?) -> Unit,
+) {
+    val chips: List<Pair<Carrier?, String>> = listOf(
+        null to stringResource(R.string.home_carrier_all),
+        Carrier.GLOBE to stringResource(R.string.home_carrier_globe),
+        Carrier.SMART to stringResource(R.string.home_carrier_smart),
+        Carrier.DITO to stringResource(R.string.home_carrier_dito),
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        chips.forEach { (carrier, label) ->
+            val isSel = carrier == selected
+            Box(
+                Modifier
+                    .clickable { onSelect(carrier) }
+                    .background(
+                        if (isSel) WiFindPalette.navy else WiFindPalette.surface,
+                        RoundedCornerShape(20.dp)
+                    )
+                    .border(if (isSel) 0.dp else 1.dp, if (isSel) Color.Transparent else WiFindPalette.cardBorder, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    label,
+                    style = WiFindType.chipLabel,
+                    color = if (isSel) WiFindPalette.onNavy else WiFindPalette.ink,
+                    fontWeight = if (isSel) FontWeight.Medium else FontWeight.Normal,
+                )
             }
         }
     }

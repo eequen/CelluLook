@@ -3,6 +3,7 @@ package com.wifind.app.ui.screens.spots
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Transport
 import com.wifind.app.device.ConnectionStatus
@@ -39,11 +40,23 @@ class SpotsViewModel(app: Application) : AndroidViewModel(app) {
     private val _filter = MutableStateFlow<Purpose?>(null)
     val filter: StateFlow<Purpose?> = _filter.asStateFlow()
 
+    private val _carrierFilter = MutableStateFlow<Carrier?>(null)
+    val carrierFilter: StateFlow<Carrier?> = _carrierFilter.asStateFlow()
+
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private val _fullScreen = MutableStateFlow(false)
+    val fullScreen: StateFlow<Boolean> = _fullScreen.asStateFlow()
+
+    private val _locationAccuracy = MutableStateFlow<Float?>(null)
+    val locationAccuracy: StateFlow<Float?> = _locationAccuracy.asStateFlow()
+
     fun setFilter(p: Purpose?) { _filter.value = p }
+    fun setCarrierFilter(c: Carrier?) { _carrierFilter.value = c }
     fun setQuery(q: String) { _query.value = q }
+    fun setFullScreen(full: Boolean) { _fullScreen.value = full }
+    fun setLocationAccuracy(accuracy: Float?) { _locationAccuracy.value = accuracy }
 
     fun selectSpot(id: String) {
         if (_panel.value is SpotsPanel.Testing) return

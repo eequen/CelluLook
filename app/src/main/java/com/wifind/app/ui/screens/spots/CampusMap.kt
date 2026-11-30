@@ -21,7 +21,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.wifind.app.R
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Transport
 import com.wifind.app.data.repository.SpotSummary
 import com.wifind.app.ui.components.ratingColor
 import com.wifind.app.ui.theme.WiFindPalette
@@ -57,6 +59,7 @@ class CampusMapController {
 fun CampusMap(
     spots: List<SpotSummary>,
     filter: Purpose?,
+    carrierFilter: Carrier? = null,
     selectedId: String?,
     controller: CampusMapController,
     onSpotClick: (String) -> Unit,
@@ -131,6 +134,11 @@ fun CampusMap(
             spots.filter { it.spot.hasLocation }.forEach { s ->
                 val rating = s.ratingFor(filter)
                 if (filter != null && rating == null) return@forEach
+                // Wi-Fi tests never count toward carrier stats, so a spot only
+                // matches the carrier filter when it has a mobile report on it.
+                if (carrierFilter != null &&
+                    s.reports.none { r -> r.transport != Transport.WIFI && r.carrier == carrierFilter }
+                ) return@forEach
                 val color = when {
                     s.spot.id == selectedId -> WiFindPalette.navyDark
                     rating == null -> WiFindPalette.cardBorder

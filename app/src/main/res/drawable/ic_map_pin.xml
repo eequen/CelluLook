@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="32dp"
-    android:height="40dp"
+    android:width="24dp"
+    android:height="32dp"
     android:viewportWidth="24"
-    android:viewportHeight="30">
+    android:viewportHeight="32">
+    <!-- Pin shadow -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M12,1C5.4,1 0,6.4 0,13c0,9.6 10.5,18 11.2,18.7c0.3,0.3 0.8,0.3 1.1,0C14.5,29.6 24,21.6 24,13C24,6.4 18.6,1 12,1zM12,3.5c5.2,0 9.5,4.3 9.5,9.5c0,5.3 -6.5,12.2 -8.6,13.8c-0.2,0.2 -0.5,0.2 -0.7,0C9,18.7 3,12 3,13C3,7.7 7.3,3.5 12,3.5z" />
+    <!-- Pin body (rating color applied at runtime via tint) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,0.5C5.65,0.5 0.5,5.65 0.5,12c0,8.6 10.2,16.6 10.64,16.94a1.4,1.4 0,0 0,1.72 0C13.3,28.6 23.5,20.6 23.5,12 23.5,5.65 18.35,0.5 12,0.5z" />
+        android:pathData="M12,1C5.4,1 0,6.4 0,13c0,9.6 10.5,18 11.2,18.7c0.3,0.3 0.8,0.3 1.1,0C14.5,29.6 24,21.6 24,13C24,6.4 18.6,1 12,1z" />
+    <!-- Transparent hole in center -->
     <path
-        android:fillColor="#FF1EB01E"
-        android:pathData="M12,2C6.48,2 2,6.48 2,12c0,7.6 9.1,14.9 10,15.6 0.9,-0.7 10,-8 10,-15.6C22,6.48 17.52,2 12,2zM12,16a4,4 0,1 1,0 -8a4,4 0,0 1,0 8z" />
+        android:fillColor="#00000000"
+        android:pathData="M12,5.5C8.7,5.5 6,8.2 6,11.5c0,3.7 4.5,9.3 5.5,10.4c0.2,0.2 0.5,0.2 0.7,0C16.5,20.8 21,15.2 21,11.5C21,8.2 18.3,5.5 12,5.5z" />
 </vector>

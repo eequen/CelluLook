@@ -33,4 +33,7 @@ object WiFindDimens {
 
     /** Divider / border hairline. */
     val hairline = 1.dp
+
+    /** Corner radius of text fields. */
+    val inputRadius = 10.dp
 }

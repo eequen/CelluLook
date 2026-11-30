@@ -81,6 +81,27 @@ object WiFindType {
         fontSize = 15.sp,
         lineHeight = 20.sp,
     )
+
+    // Aliases used by CelluLook screens
+    val heading1 = screenTitle
+    val body1 = TextStyle(
+        fontFamily = WiFindFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+    )
+    val body2 = TextStyle(
+        fontFamily = WiFindFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+    )
+    val caption = TextStyle(
+        fontFamily = WiFindFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+    )
 }
 
 private fun TextStyle.inter() = copy(fontFamily = WiFindFontFamily)

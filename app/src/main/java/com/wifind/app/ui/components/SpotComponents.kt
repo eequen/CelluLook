@@ -40,6 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wifind.app.data.model.Carrier
+import com.wifind.app.data.model.ConnectivityReport
+import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.repository.SpotSummary
 import com.wifind.app.ui.icons.AppIcons
@@ -48,6 +51,13 @@ import com.wifind.app.ui.theme.WiFindGradients
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
 import com.wifind.app.util.Freshness
+import com.wifind.app.R
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 import java.util.Locale
 
 fun ratingLabel(value: Double): String = String.format(Locale.US, "%.1f/5", value)
@@ -313,5 +323,84 @@ fun NoticeCard(title: String, body: String, modifier: Modifier = Modifier) {
         Text(title, style = WiFindType.cardTitle, color = WiFindPalette.ink)
         Spacer(Modifier.height(4.dp))
         Text(body, style = WiFindType.cardSubtitle, color = WiFindPalette.ink)
+    }
+}
+
+@Composable
+fun HistoryItem(
+    report: ConnectivityReport,
+    spotName: String,
+    onEdit: (Purpose) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val carrier = report.carrier
+    val networkGen = report.networkGen
+    val age = Freshness.label(report.createdEpochMs)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .wiCard()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Header: spot name + carrier + age
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(spotName, style = WiFindType.cardTitle, color = WiFindPalette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(age, style = WiFindType.caption, color = WiFindPalette.ink.copy(alpha = 0.6f))
+                if (carrier != Carrier.UNKNOWN) {
+                    Text(carrier.label, style = WiFindType.caption.copy(fontWeight = FontWeight.Medium), color = WiFindPalette.navy)
+                }
+                if (networkGen.label.isNotBlank()) {
+                    Text(networkGen.label, style = WiFindType.caption, color = WiFindPalette.ink.copy(alpha = 0.7f))
+                }
+            }
+        }
+
+        // Purpose ratings as star rows
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Purpose.entries.forEach { purpose ->
+                val stars = report.rating(purpose)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(purpose.label, style = WiFindType.body1, color = WiFindPalette.ink, modifier = Modifier.width(120.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (i in 1..5) {
+                            val filled = i <= stars
+                            Icon(
+                                if (filled) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                contentDescription = if (filled) "Star $i filled" else "Star $i empty",
+                                tint = if (filled) ratingColor(stars.toDouble()) else WiFindPalette.ink.copy(alpha = 0.3f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Edit button
+                    androidx.compose.material3.IconButton(onClick = { onEdit(purpose) }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit ${purpose.label} rating", tint = WiFindPalette.navy, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+
+        // Bottom action buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            androidx.compose.material3.TextButton(onClick = onDelete) {
+                Text(stringResource(R.string.history_delete), style = WiFindType.buttonLabel, color = WiFindPalette.errorRed)
+            }
+        }
     }
 }

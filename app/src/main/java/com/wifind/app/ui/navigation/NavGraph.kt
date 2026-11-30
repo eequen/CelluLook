@@ -1,5 +1,8 @@
 package com.wifind.app.ui.navigation
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
@@ -34,12 +42,19 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.device.NetworkMonitor
 import com.wifind.app.ui.components.AppHeader
 import com.wifind.app.ui.components.BottomNavBar
+import com.wifind.app.ui.screens.auth.LandingScreen
+import com.wifind.app.ui.screens.auth.NameFormScreen
 import com.wifind.app.ui.screens.compare.CompareScreen
 import com.wifind.app.ui.screens.home.AllSpotsScreen
 import com.wifind.app.ui.screens.home.HomeScreen
+import com.wifind.app.ui.screens.profile.AboutScreen
+import com.wifind.app.ui.screens.profile.HistoryScreen
+import com.wifind.app.ui.screens.profile.ProfileScreen
+import com.wifind.app.ui.screens.profile.SettingsInProfileScreen
 import com.wifind.app.ui.screens.rate.RateScreen
 import com.wifind.app.ui.screens.rate.RateSuccessScreen
 import com.wifind.app.ui.screens.settings.SettingsScreen
@@ -47,6 +62,9 @@ import com.wifind.app.ui.screens.spots.SpotsScreen
 import com.wifind.app.ui.state.SharedState
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
+import com.wifind.app.util.FirebaseAuthHelper
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.launch
 
 @Composable
 fun WiFindNavGraph() {
@@ -54,25 +72,65 @@ fun WiFindNavGraph() {
     val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
     val onTab = currentRoute in Routes.TABS
     val showBar = currentRoute in Routes.WITH_NAV_BAR
+    val isAuthScreen = currentRoute in setOf(Routes.LANDING, Routes.NAME_FORM)
 
     val context = LocalContext.current
     val transportFlow = remember { NetworkMonitor(context.applicationContext).transportFlow() }
     val transport by transportFlow.collectAsState(initial = Transport.UNKNOWN)
 
+    // Check if user is authenticated (Google or anonymous with name)
+    val isAuthenticated = remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var signInPending by remember { mutableStateOf(false) }
+
+    // Google Sign-In: launch the consent screen, then link the credential to
+    // the current anonymous uid so ratings history is preserved.
+    val signInLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        signInPending = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            scope.launch {
+                val user = WiFindRepository.completeGoogleSignIn(result.data)
+                if (user != null) {
+                    val name = user.displayName
+                    if (!name.isNullOrBlank()) WiFindRepository.saveUserName(user.uid, name)
+                    isAuthenticated.value = true
+                    nav.navigate(Routes.HOME) {
+                        popUpTo(Routes.LANDING) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(currentRoute) {
+        val auth = FirebaseAuth.getInstance()
+        isAuthenticated.value = auth.currentUser != null
+    }
+
     Scaffold(
         containerColor = WiFindPalette.surface,
         topBar = {
-            Column(Modifier.background(WiFindPalette.surface)) {
-                if (onTab) {
-                    AppHeader(onSettingsClick = { nav.navigate(Routes.SETTINGS) })
-                } else {
-                    Spacer(Modifier.statusBarsPadding())
+            if (!isAuthScreen) {
+                Column(Modifier.background(WiFindPalette.surface)) {
+                    if (onTab) {
+                        // AppHeader without settings gear for Profile tab
+                        val showSettings = onTab && currentRoute != Routes.PROFILE
+                        AppHeader(
+                            onSettingsClick = { if (showSettings) nav.navigate(Routes.SETTINGS) },
+                            showSettings = showSettings,
+                        )
+                    } else {
+                        Spacer(Modifier.statusBarsPadding())
+                    }
+                    if (transport == Transport.OFFLINE && showBar) OfflineBanner()
                 }
-                if (transport == Transport.OFFLINE && showBar) OfflineBanner()
             }
         },
         bottomBar = {
-            if (showBar) {
+            if (showBar && !isAuthScreen) {
                 BottomNavBar(
                     currentRoute = currentRoute,
                     onNavigate = { route -> nav.openTab(route) },
@@ -82,13 +140,49 @@ fun WiFindNavGraph() {
     ) { padding ->
         NavHost(
             navController = nav,
-            startDestination = Routes.HOME,
+            startDestination = if (isAuthenticated.value) Routes.HOME else Routes.LANDING,
             modifier = Modifier.padding(padding).clipToBounds(),
             enterTransition = { fadeIn(tween(FADE_MS)) },
             exitTransition = { fadeOut(tween(FADE_MS)) },
             popEnterTransition = { fadeIn(tween(FADE_MS)) },
             popExitTransition = { fadeOut(tween(FADE_MS)) },
         ) {
+            // Auth flow
+            composable(Routes.LANDING) {
+                LandingScreen(
+                    onGoogleSignIn = {
+                        val intent = WiFindRepository.googleSignInIntent()
+                        if (intent != null) {
+                            signInPending = true
+                            signInLauncher.launch(intent)
+                        }
+                    },
+                    googleSignInPending = signInPending,
+                    onAnonymous = {
+                        nav.navigate(Routes.NAME_FORM) {
+                            popUpTo(Routes.LANDING) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            composable(Routes.NAME_FORM) {
+                NameFormScreen(
+                    onSave = { name ->
+                        // Save name to the user's profile, then navigate to Home
+                        scope.launch {
+                            val uid = FirebaseAuthHelper.currentUid()
+                            if (!uid.isNullOrBlank()) WiFindRepository.saveUserName(uid, name)
+                        }
+                        nav.navigate(Routes.HOME) {
+                            popUpTo(Routes.LANDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBack = { nav.navigate(Routes.LANDING) { popUpTo(Routes.LANDING) { inclusive = true } } },
+                )
+            }
+
+            // Main tabs
             composable(Routes.HOME) {
                 HomeScreen(
                     onViewAll = { nav.navigate(Routes.ALL_SPOTS) },
@@ -117,6 +211,41 @@ fun WiFindNavGraph() {
             composable(Routes.COMPARE) {
                 CompareScreen()
             }
+            composable(Routes.PROFILE) {
+                ProfileScreen(
+                    onHistoryClick = { nav.navigate(Routes.HISTORY) },
+                    onSettingsClick = { nav.navigate(Routes.SETTINGS_IN_PROFILE) },
+                    onAboutClick = { nav.navigate(Routes.ABOUT) },
+                    onLogoutClick = {
+                        // Sign out and go to landing
+                        kotlinx.coroutines.MainScope().launch {
+                            com.wifind.app.data.repository.WiFindRepository.signOut()
+                        }
+                        nav.navigate(Routes.LANDING) {
+                            popUpTo(Routes.LANDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNameChange = { name ->
+                        // Save name to Firestore
+                        val uid = FirebaseAuthHelper.currentUid()
+                        if (uid != null) {
+                            kotlinx.coroutines.MainScope().launch {
+                                com.wifind.app.data.repository.WiFindRepository.saveUserName(uid, name)
+                            }
+                        }
+                    },
+                )
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.SETTINGS_IN_PROFILE) {
+                SettingsInProfileScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.ABOUT) {
+                AboutScreen(onBack = { nav.popBackStack() })
+            }
             composable(
                 Routes.RATE,
                 enterTransition = { slideIn() },
@@ -143,6 +272,7 @@ fun WiFindNavGraph() {
                 RateSuccessScreen(
                     isNewSpot = isNew,
                     onDone = {
+                        // Redirect to Spots tab showing "Test my connection" card
                         nav.navigate(Routes.SPOTS) {
                             popUpTo(Routes.SPOTS) { inclusive = false }
                             launchSingleTop = true

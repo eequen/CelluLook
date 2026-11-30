@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -26,6 +28,8 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,8 +62,11 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wifind.app.R
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.SpotStats
 import com.wifind.app.data.repository.SpotSummary
 import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.device.ConnectionStatus
@@ -78,8 +86,10 @@ import com.wifind.app.ui.state.SharedState
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
+import com.wifind.app.util.Constants
 import com.wifind.app.util.Freshness
 import com.wifind.app.util.Permissions
+import kotlin.math.roundToInt
 
 @Composable
 fun SpotsScreen(
@@ -88,10 +98,15 @@ fun SpotsScreen(
     vm: SpotsViewModel = viewModel(),
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
+    val reports by WiFindRepository.reports.collectAsState()
+    val areas by WiFindRepository.areas.collectAsState()
     val status by vm.status.collectAsState()
     val panel by vm.panel.collectAsState()
     val filter by vm.filter.collectAsState()
+    val carrierFilter by vm.carrierFilter.collectAsState()
     val query by vm.query.collectAsState()
+    val fullScreen by vm.fullScreen.collectAsState()
+    val locationAccuracy by vm.locationAccuracy.collectAsState()
     val focus = LocalFocusManager.current
     val mapController = remember { CampusMapController() }
 
@@ -123,87 +138,135 @@ fun SpotsScreen(
         WiFindRepository.search(query).map { it.id to it.name }
     }
 
+    // Filter summaries by carrier filter
+    val filteredSummaries = remember(summaries, reports, carrierFilter) {
+        if (carrierFilter == null) summaries
+        else SpotStats.recommendedByCarrier(summaries, carrierFilter, reports)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = WiFindDimens.screenHPadding, vertical = 16.dp),
+            .padding(if (fullScreen) 0.dp else 16.dp)
+            .padding(horizontal = if (fullScreen) 0.dp else WiFindDimens.screenHPadding, vertical = if (fullScreen) 0.dp else 16.dp),
     ) {
-        ScreenTitle("Campus Spots", "Find a connection for your next task.")
-        Spacer(Modifier.height(14.dp))
+        if (!fullScreen) {
+            ScreenTitle(stringResource(R.string.spots_title), stringResource(R.string.spots_subtitle))
+            Spacer(Modifier.height(14.dp))
+        }
 
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize()) {
-                WiTextField(
-                    value = query,
-                    onValueChange = vm::setQuery,
-                    placeholder = "Search campus locations",
-                    leadingIcon = AppIcons.search(),
-                    textStyle = TextStyle(fontSize = 13.sp, color = WiFindPalette.ink),
-                    onDone = { focus.clearFocus() },
-                )
-                Spacer(Modifier.height(14.dp))
+                if (!fullScreen) {
+                    WiTextField(
+                        value = query,
+                        onValueChange = vm::setQuery,
+                        placeholder = stringResource(R.string.spots_search_hint),
+                        leadingIcon = AppIcons.search(),
+                        textStyle = TextStyle(fontSize = 13.sp, color = WiFindPalette.ink),
+                        onDone = { focus.clearFocus() },
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
 
-                val shape = RoundedCornerShape(WiFindDimens.cardRadius)
+                val shape = RoundedCornerShape(if (fullScreen) 0.dp else WiFindDimens.cardRadius)
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .shadow(3.dp, shape, clip = false)
+                        .shadow(if (fullScreen) 0.dp else 3.dp, shape, clip = false)
                         .clip(shape)
                         .background(WiFindPalette.connectionCard),
                 ) {
                     Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                         CampusMap(
-                            spots = summaries,
+                            spots = filteredSummaries,
                             filter = filter,
+                            carrierFilter = carrierFilter,
                             selectedId = selectedId,
                             controller = mapController,
                             onSpotClick = { id -> focus.clearFocus(); vm.selectSpot(id) },
                             modifier = Modifier.fillMaxSize(),
                         )
-                        TaskFilter(
-                            selected = filter,
-                            onSelect = vm::setFilter,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(10.dp),
-                        )
-                        MapButtons(
-                            controller = mapController,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(10.dp),
-                        )
+                        if (!fullScreen) {
+                            TaskFilter(
+                                selected = filter,
+                                onSelect = vm::setFilter,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(10.dp),
+                            )
+                            CarrierFilterChips(
+                                selected = carrierFilter,
+                                onSelect = vm::setCarrierFilter,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(10.dp),
+                            )
+                            MapButtons(
+                                controller = mapController,
+                                fullScreen = fullScreen,
+                                onFullScreenToggle = { vm.setFullScreen(!fullScreen) },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(10.dp),
+                            )
+                        } else {
+                            // Full-screen map: only close button
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp),
+                            ) {
+                                androidx.compose.material3.IconButton(
+                                    onClick = { vm.setFullScreen(false) },
+                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(WiFindPalette.surface.copy(alpha = 0.9f)),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.FullscreenExit,
+                                        contentDescription = stringResource(R.string.spots_fullscreen_exit),
+                                        tint = WiFindPalette.ink,
+                                        modifier = Modifier.size(24.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Box(Modifier.fillMaxWidth().background(WiFindPalette.connectionCard)) {
-                        when (val p = panel) {
-                            SpotsPanel.Connection -> ConnectionPanel(
-                                status, testing = false, missingAccess = missing.isNotEmpty(),
-                                onAllow = onAllow, onTest = vm::runTest,
-                            )
-                            SpotsPanel.Testing -> ConnectionPanel(
-                                status, testing = true, missingAccess = missing.isNotEmpty(),
-                                onAllow = onAllow, onTest = {},
-                            )
-                            is SpotsPanel.Results -> ResultsPanel(
-                                result = p.result,
-                                onBack = vm::backToConnection,
-                                onAddLocation = onAddLocation,
-                            )
-                            is SpotsPanel.Spot -> {
-                                val s = summaries.firstOrNull { it.spot.id == p.spotId }
-                                if (s == null) {
-                                    ConnectionPanel(
-                                        status, testing = false, missingAccess = missing.isNotEmpty(),
-                                        onAllow = onAllow, onTest = vm::runTest,
-                                    )
-                                } else {
-                                    SpotPanel(
-                                        summary = s,
-                                        filter = filter,
-                                        onBack = vm::backToConnection,
-                                        onCompare = { onCompareSpot(s.spot.id) },
-                                    )
+                    if (!fullScreen) {
+                        Box(Modifier.fillMaxWidth().background(WiFindPalette.connectionCard)) {
+                            when (val p = panel) {
+                                SpotsPanel.Connection -> ConnectionPanel(
+                                    status, testing = false, missingAccess = missing.isNotEmpty(),
+                                    onAllow = onAllow, onTest = vm::runTest,
+                                    locationAccuracy = locationAccuracy,
+                                )
+                                SpotsPanel.Testing -> ConnectionPanel(
+                                    status, testing = true, missingAccess = missing.isNotEmpty(),
+                                    onAllow = onAllow, onTest = {},
+                                    locationAccuracy = locationAccuracy,
+                                )
+                                is SpotsPanel.Results -> ResultsPanel(
+                                    result = p.result,
+                                    onBack = vm::backToConnection,
+                                    onAddLocation = onAddLocation,
+                                )
+                                is SpotsPanel.Spot -> {
+                                    val s = summaries.firstOrNull { it.spot.id == p.spotId }
+                                    if (s == null) {
+                                        ConnectionPanel(
+                                            status, testing = false, missingAccess = missing.isNotEmpty(),
+                                            onAllow = onAllow, onTest = vm::runTest,
+                                            locationAccuracy = locationAccuracy,
+                                        )
+                                    } else {
+                                        SpotPanel(
+                                            summary = s,
+                                            filter = filter,
+                                            carrierFilter = carrierFilter,
+                                            onBack = vm::backToConnection,
+                                            onCompare = { onCompareSpot(s.spot.id) },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -211,7 +274,7 @@ fun SpotsScreen(
                 }
             }
 
-            if (query.isNotBlank()) {
+            if (query.isNotBlank() && !fullScreen) {
                 SuggestionList(
                     names = suggestions,
                     onPick = { id ->
@@ -222,6 +285,48 @@ fun SpotsScreen(
                     modifier = Modifier
                         .padding(top = 54.dp)
                         .zIndex(2f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarrierFilterChips(
+    selected: Carrier?,
+    onSelect: (Carrier?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val chips = listOf(
+        null to stringResource(R.string.spots_filter_carrier_all),
+        Carrier.GLOBE to stringResource(R.string.spots_filter_carrier_globe),
+        Carrier.SMART to stringResource(R.string.spots_filter_carrier_smart),
+        Carrier.DITO to stringResource(R.string.spots_filter_carrier_dito),
+    )
+
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        chips.forEach { (carrier, label) ->
+            val isSel = carrier == selected
+            Box(
+                Modifier
+                    .clickable { onSelect(carrier) }
+                    .background(
+                        if (isSel) WiFindPalette.navy else WiFindPalette.surface,
+                        RoundedCornerShape(20.dp)
+                    )
+                    .border(if (isSel) 0.dp else 1.dp, if (isSel) Color.Transparent else WiFindPalette.cardBorder, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    label,
+                    style = WiFindType.chipLabel,
+                    color = if (isSel) WiFindPalette.onNavy else WiFindPalette.ink,
+                    fontWeight = if (isSel) FontWeight.Medium else FontWeight.Normal,
                 )
             }
         }
@@ -245,7 +350,7 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
                 (Purpose.entries.reversed().map<Purpose, Purpose?> { it } + listOf(null)).forEach { p ->
                     val isSel = p == selected
                     Text(
-                        text = p?.label ?: "All",
+                        text = p?.label ?: stringResource(R.string.spots_filter_all),
                         style = WiFindType.chipLabel,
                         color = if (isSel) WiFindPalette.onNavy else WiFindPalette.ink,
                         textAlign = TextAlign.Center,
@@ -270,7 +375,7 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = selected?.label ?: "All",
+                text = selected?.label ?: stringResource(R.string.spots_filter_all),
                 style = WiFindType.chipLabel,
                 color = WiFindPalette.ink,
                 textAlign = TextAlign.Center,
@@ -288,7 +393,12 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
 }
 
 @Composable
-private fun MapButtons(controller: CampusMapController, modifier: Modifier = Modifier) {
+private fun MapButtons(
+    controller: CampusMapController,
+    fullScreen: Boolean,
+    onFullScreenToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         MapButton(Icons.Filled.MyLocation, "My location") { controller.locate() }
         Spacer(Modifier.height(10.dp))
@@ -297,6 +407,13 @@ private fun MapButtons(controller: CampusMapController, modifier: Modifier = Mod
             MapButton(Icons.Filled.Add, "Zoom in", plain = true) { controller.zoomIn() }
             MapButton(Icons.Filled.Remove, "Zoom out", plain = true) { controller.zoomOut() }
         }
+        Spacer(Modifier.height(10.dp))
+        MapButton(
+            if (fullScreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+            if (fullScreen) "Exit full screen" else "Full screen",
+            plain = false,
+            onClick = onFullScreenToggle,
+        )
     }
 }
 
@@ -321,10 +438,11 @@ private fun ConnectionPanel(
     missingAccess: Boolean,
     onAllow: () -> Unit,
     onTest: () -> Unit,
+    locationAccuracy: Float?,
 ) {
     Column(Modifier.fillMaxWidth().padding(18.dp)) {
         Text(
-            "YOUR CONNECTION",
+            stringResource(R.string.spots_your_connection),
             style = WiFindType.sectionHeading.copy(fontWeight = FontWeight.SemiBold),
             color = WiFindPalette.ink,
         )
@@ -342,10 +460,19 @@ private fun ConnectionPanel(
             Column(Modifier.weight(1f)) {
                 Text(status.headline, style = WiFindType.sectionHeading, color = WiFindPalette.ink)
                 Text(
-                    if (testing) "Testing your connection…" else status.details,
-                    style = WiFindType.cardSubtitle,
+                    if (testing) stringResource(R.string.spots_testing) else status.details,
+                    style = WiFindType.caption,
                     color = WiFindPalette.ink,
                 )
+                // Location accuracy text
+                if (locationAccuracy != null && locationAccuracy > 0) {
+                    Text(
+                        stringResource(R.string.spots_accuracy, locationAccuracy.roundToInt()),
+                        style = WiFindType.caption.copy(fontWeight = FontWeight.Medium),
+                        color = WiFindPalette.navy,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
             if (status.transport != Transport.OFFLINE) {
                 Icon(
@@ -359,7 +486,7 @@ private fun ConnectionPanel(
         if (missingAccess) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Location and phone access are off, so your Wi-Fi name, carrier, and map pins may be missing. Tap to allow.",
+                stringResource(R.string.spots_missing_access),
                 style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
                 color = WiFindPalette.navy,
                 modifier = Modifier.clickable(onClick = onAllow),
@@ -367,7 +494,7 @@ private fun ConnectionPanel(
         }
         Spacer(Modifier.height(14.dp))
         PrimaryButton(
-            text = "Test my connection",
+            text = stringResource(R.string.spots_test_connection),
             onClick = onTest,
             loading = testing,
         )
@@ -396,6 +523,15 @@ private fun ResultsPanel(result: TestResult, onBack: () -> Unit, onAddLocation: 
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+        // Wi-Fi note
+        if (result.report.transport == Transport.WIFI) {
+            Text(
+                stringResource(R.string.rate_wifi_note),
+                style = WiFindType.caption.copy(fontWeight = FontWeight.Medium),
+                color = WiFindPalette.navy,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         Spacer(Modifier.height(10.dp))
         PrimaryButton(text = "Add Location", onClick = onAddLocation)
     }
@@ -410,7 +546,7 @@ fun TestResultRows(result: TestResult) {
 }
 
 @Composable
-private fun SpotPanel(summary: SpotSummary, filter: Purpose?, onBack: () -> Unit, onCompare: () -> Unit) {
+private fun SpotPanel(summary: SpotSummary, filter: Purpose?, carrierFilter: Carrier?, onBack: () -> Unit, onCompare: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(14.dp)) {
         Column(
             Modifier
@@ -425,6 +561,15 @@ private fun SpotPanel(summary: SpotSummary, filter: Purpose?, onBack: () -> Unit
                 Column(Modifier.weight(1f)) {
                     Text(summary.spot.name, style = WiFindType.cardTitle, color = WiFindPalette.ink)
                     Text(spotSubtitle(summary, filter), style = WiFindType.cardSubtitle, color = WiFindPalette.ink)
+                    // Show area and detail if available
+                    val area = summary.spot.area
+                    if (!area.isNullOrBlank()) {
+                        Text(area, style = WiFindType.caption.copy(fontWeight = FontWeight.Medium), color = WiFindPalette.navy)
+                    }
+                    val detail = summary.spot.detail
+                    if (!detail.isNullOrBlank()) {
+                        Text(detail, style = WiFindType.caption, color = WiFindPalette.ink.copy(alpha = 0.7f))
+                    }
                 }
                 RatingText(summary.ratingFor(filter))
             }
@@ -441,8 +586,10 @@ private fun SpotPanel(summary: SpotSummary, filter: Purpose?, onBack: () -> Unit
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = if (summary.lastTestedEpochMs > 0) "Tested ${Freshness.label(summary.lastTestedEpochMs)} · Compare carriers ›"
-                    else "Compare carriers ›",
+                    text = if (summary.lastTestedEpochMs > 0)
+                        stringResource(R.string.spot_tested_ago, Freshness.label(summary.lastTestedEpochMs))
+                    else
+                        stringResource(R.string.spot_compare_carriers),
                     style = WiFindType.cardSubtitle,
                     color = WiFindPalette.ink,
                     modifier = Modifier.weight(1f),

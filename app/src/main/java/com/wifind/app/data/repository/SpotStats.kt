@@ -4,6 +4,7 @@ import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.ConnectivityReport
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
+import com.wifind.app.data.model.Transport
 import com.wifind.app.util.Constants
 
 data class SpotSummary(
@@ -61,8 +62,30 @@ object SpotStats {
                     .thenByDescending { it.lastTestedEpochMs }
             )
 
+    /** Recommended spots filtered by carrier (null = all carriers). */
+    fun recommendedByCarrier(
+        summaries: List<SpotSummary>,
+        carrier: Carrier?,
+        reports: List<ConnectivityReport>,
+    ): List<SpotSummary> {
+        val filteredSummaries = summaries.filter { it.overall != null }
+        if (carrier == null) return filteredSummaries.sortedWith(
+            compareByDescending<SpotSummary> { it.overall }
+                .thenByDescending { it.lastTestedEpochMs }
+        )
+        // Filter spots that have at least one report from this carrier (mobile only)
+        val mobileReports = reports.filter { it.transport != Transport.WIFI }
+        val spotIdsWithCarrier = mobileReports.filter { it.carrier == carrier }.map { it.spotId }.toSet()
+        return filteredSummaries.filter { it.spot.id in spotIdsWithCarrier }.sortedWith(
+            compareByDescending<SpotSummary> { it.overall }
+                .thenByDescending { it.lastTestedEpochMs }
+        )
+    }
+
     fun carrierStats(reports: List<ConnectivityReport>, purpose: Purpose?): List<CarrierStats> {
-        val relevant = reports.filter { r -> purpose == null || r.rating(purpose) in 1..5 }
+        // Exclude Wi-Fi tests from carrier comparison (CelluLook: mobile data only)
+        val mobileReports = reports.filter { it.transport != Transport.WIFI }
+        val relevant = mobileReports.filter { r -> purpose == null || r.rating(purpose) in 1..5 }
         return Carrier.MOBILE.map { carrier ->
             val list = relevant.filter { it.carrier == carrier }
             val ratings = list.flatMap { r ->

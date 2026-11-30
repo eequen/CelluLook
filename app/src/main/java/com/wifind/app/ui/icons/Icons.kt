@@ -5,6 +5,10 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -14,7 +18,7 @@ import com.wifind.app.R
 object AppIcons {
 
     @Composable
-    fun logo(): Painter = painterResource(R.drawable.ic_wifind_logo)
+    fun logo(): Painter = painterResource(R.drawable.cellulook_logo)
 
     @Composable
     fun navHome(): Painter = painterResource(R.drawable.ic_nav_home)
@@ -66,4 +70,17 @@ object AppIcons {
 
     @Composable
     fun chevronDown(): Painter = rememberVectorPainter(Icons.Filled.KeyboardArrowDown)
+
+    // New bottom nav icons for CelluLook
+    @Composable
+    fun home(): Painter = rememberVectorPainter(Icons.Filled.Home)
+
+    @Composable
+    fun mapPin(): Painter = rememberVectorPainter(Icons.Filled.LocationOn)
+
+    @Composable
+    fun compare(): Painter = rememberVectorPainter(Icons.Filled.CompareArrows)
+
+    @Composable
+    fun profile(): Painter = rememberVectorPainter(Icons.Filled.Person)
 }

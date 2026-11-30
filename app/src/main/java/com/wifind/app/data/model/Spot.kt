@@ -22,6 +22,11 @@ data class Spot(
     var knownBssids: List<String> = emptyList(),
     var createdBy: String = "",
     var createdEpochMs: Long = 0L,
+    /** Area this spot belongs to (new in CelluLook). */
+    var areaId: String? = null,
+    var area: String? = null,
+    /** Free-text detail for the spot (e.g., "3rd floor near elevator"). */
+    var detail: String? = null,
 ) {
     @get:Exclude
     val hasLocation: Boolean get() = lat != null && lon != null

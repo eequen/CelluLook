@@ -38,12 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wifind.app.R
+import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.repository.CarrierStats
 import com.wifind.app.data.repository.SpotStats
@@ -65,6 +69,7 @@ fun CompareScreen() {
     val summaries by WiFindRepository.summaries.collectAsState()
     val selectedId by SharedState.compareSpotId.collectAsState()
     var purpose by rememberSaveable { mutableStateOf<Purpose?>(null) }
+    var carrierFilter by rememberSaveable { mutableStateOf<Carrier?>(null) }
 
     val selected = summaries.firstOrNull { it.spot.id == selectedId }
     val reports = selected?.reports.orEmpty()
@@ -81,8 +86,8 @@ fun CompareScreen() {
             .padding(vertical = 16.dp),
     ) {
         ScreenTitle(
-            "Compare Connectivity",
-            "Compare network performance at a campus spot.",
+            "Compare Carriers",
+            "Compare mobile network performance at a campus spot.",
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
         )
         Spacer(Modifier.height(20.dp))
@@ -94,7 +99,15 @@ fun CompareScreen() {
             onPick = { SharedState.compareSpotId.value = it },
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(14.dp))
+
+        // Carrier filter chips
+        CarrierFilterChips(
+            selected = carrierFilter,
+            onSelect = { carrierFilter = it },
+            modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
+        )
+        Spacer(Modifier.height(14.dp))
 
         Row(
             Modifier
@@ -108,7 +121,9 @@ fun CompareScreen() {
         }
         Spacer(Modifier.height(18.dp))
 
-        ComparisonTable(stats, Modifier.padding(horizontal = WiFindDimens.screenHPadding))
+        // Filter stats by carrier if selected
+        val filteredStats = if (carrierFilter == null) stats else stats.filter { it.carrier == carrierFilter }
+        ComparisonTable(filteredStats, Modifier.padding(horizontal = WiFindDimens.screenHPadding))
         Spacer(Modifier.height(16.dp))
 
         InfoCard(
@@ -140,6 +155,47 @@ fun CompareScreen() {
             color = WiFindPalette.cardBorder,
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
         )
+    }
+}
+
+@Composable
+private fun CarrierFilterChips(
+    selected: Carrier?,
+    onSelect: (Carrier?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val chips: List<Pair<Carrier?, String>> = listOf(
+        null to stringResource(R.string.spots_filter_carrier_all),
+        Carrier.GLOBE to stringResource(R.string.spots_filter_carrier_globe),
+        Carrier.SMART to stringResource(R.string.spots_filter_carrier_smart),
+        Carrier.DITO to stringResource(R.string.spots_filter_carrier_dito),
+    )
+
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        chips.forEach { (carrier, label) ->
+            val isSel = carrier == selected
+            Box(
+                Modifier
+                    .clickable { onSelect(carrier) }
+                    .background(
+                        if (isSel) WiFindPalette.navy else WiFindPalette.surface,
+                        RoundedCornerShape(20.dp)
+                    )
+                    .border(if (isSel) 0.dp else 1.dp, if (isSel) Color.Transparent else WiFindPalette.cardBorder, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    label,
+                    style = WiFindType.chipLabel,
+                    color = if (isSel) WiFindPalette.onNavy else WiFindPalette.ink,
+                    fontWeight = if (isSel) FontWeight.Medium else FontWeight.Normal,
+                )
+            }
+        }
     }
 }
 

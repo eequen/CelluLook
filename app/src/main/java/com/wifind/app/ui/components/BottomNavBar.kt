@@ -17,9 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -41,35 +38,42 @@ fun BottomNavBar(
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(WiFindDimens.hairline)
-                .background(WiFindPalette.navy),
+                .height(1.dp)
+                .background(WiFindPalette.cardBorder),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = WiFindDimens.screenHPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
         ) {
             NavItem(
-                route = Routes.HOME,
-                painter = AppIcons.navHome(),
+                icon = AppIcons.home(),
                 label = stringResource(R.string.nav_home),
                 selected = currentRoute == Routes.HOME,
-                onClick = onNavigate,
+                onClick = { onNavigate(Routes.HOME) },
+                modifier = Modifier.weight(1f),
             )
             NavItem(
-                route = Routes.SPOTS,
-                painter = AppIcons.navSpots(),
+                icon = AppIcons.mapPin(),
                 label = stringResource(R.string.nav_spots),
                 selected = currentRoute == Routes.SPOTS,
-                onClick = onNavigate,
+                onClick = { onNavigate(Routes.SPOTS) },
+                modifier = Modifier.weight(1f),
             )
             NavItem(
-                route = Routes.COMPARE,
-                painter = AppIcons.navCompare(),
+                icon = AppIcons.compare(),
                 label = stringResource(R.string.nav_compare),
                 selected = currentRoute == Routes.COMPARE,
-                onClick = onNavigate,
+                onClick = { onNavigate(Routes.COMPARE) },
+                modifier = Modifier.weight(1f),
+            )
+            NavItem(
+                icon = AppIcons.profile(),
+                label = stringResource(R.string.nav_profile),
+                selected = currentRoute == Routes.PROFILE,
+                onClick = { onNavigate(Routes.PROFILE) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -77,46 +81,30 @@ fun BottomNavBar(
 
 @Composable
 private fun NavItem(
-    route: String,
-    painter: Painter,
+    icon: androidx.compose.ui.graphics.painter.Painter,
     label: String,
     selected: Boolean,
-    onClick: (String) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val color = if (selected) WiFindPalette.navy else WiFindPalette.ink.copy(alpha = 0.5f)
     Column(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(WiFindDimens.navPillRadius))
-            .background(if (selected) WiFindPalette.navSelected else Color.Transparent)
-            .clickable { onClick(route) }
-            .padding(horizontal = 18.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Image(
-            painter = painter,
+            painter = icon,
             contentDescription = null,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(color),
             modifier = Modifier.size(24.dp),
         )
-        Spacer(Modifier.height(4.dp))
         Text(
-            text = label,
-            style = WiFindType.navLabel,
-            color = WiFindPalette.ink,
+            label,
+            style = WiFindType.caption.copy(fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal),
+            color = color,
         )
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
-@Composable
-private fun BottomNavBarHomeSelectedPreview() {
-    WiFindTheme {
-        BottomNavBar(currentRoute = Routes.HOME, onNavigate = {})
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFFFFFFFF)
-@Composable
-private fun BottomNavBarCompareSelectedPreview() {
-    WiFindTheme {
-        BottomNavBar(currentRoute = Routes.COMPARE, onNavigate = {})
     }
 }

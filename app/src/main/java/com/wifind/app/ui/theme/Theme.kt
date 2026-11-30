@@ -1,9 +1,12 @@
 package com.wifind.app.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 
 /** Navy vertical gradient for primary buttons and the logo tile (UI_SPEC §3). */
 object WiFindGradients {
@@ -11,6 +14,19 @@ object WiFindGradients {
         colors = listOf(WiFindPalette.navy, WiFindPalette.navyDark)
     )
 }
+
+/** Shape tokens used by CelluLook screens. */
+object WiFindShapes {
+    val small = RoundedCornerShape(8.dp)
+    val medium = RoundedCornerShape(12.dp)
+    val large = RoundedCornerShape(16.dp)
+}
+
+private val WiFindM3Shapes = Shapes(
+    small = WiFindShapes.small,
+    medium = WiFindShapes.medium,
+    large = WiFindShapes.large,
+)
 
 private val WiFindColorScheme = lightColorScheme(
     primary = WiFindPalette.navy,
@@ -41,6 +57,7 @@ fun WiFindTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = WiFindColorScheme,
         typography = WiFindTypography,
+        shapes = WiFindM3Shapes,
         content = content,
     )
 }
