@@ -24,9 +24,9 @@
     <string name="name_form_error">Please enter your first and last name</string>
 
     <!-- Home -->
-    <string name="home_loading">Loading shared ratingsâ€¦</string>
+    <string name="home_loading">Loading shared ratings…</string>
     <string name="home_load_error_title">Couldn\'t load shared ratings</string>
-    <string name="home_load_error_body">%1$s â€” tap to retry</string>
+    <string name="home_load_error_body">%1$s — tap to retry</string>
     <string name="home_carrier_all">All</string>
     <string name="home_carrier_globe">Globe</string>
     <string name="home_carrier_smart">Smart</string>
@@ -45,9 +45,9 @@
     <string name="spots_filter_carrier_dito">DITO</string>
     <string name="spots_your_connection">YOUR CONNECTION</string>
     <string name="spots_test_connection">Test my connection</string>
-    <string name="spots_testing">Testing your connectionâ€¦</string>
+    <string name="spots_testing">Testing your connection…</string>
     <string name="spots_missing_access">Location and phone access are off, so your Wi-Fi name, carrier, and map pins may be missing. Tap to allow.</string>
-    <string name="spots_accuracy">Accuracy: Â±%1$d m</string>
+    <string name="spots_accuracy">Location accuracy: ±%1$d m</string>
     <string name="spots_location_unavailable">Location unavailable</string>
     <string name="spots_fullscreen_enter">Expand map</string>
     <string name="spots_fullscreen_exit">Collapse map</string>
@@ -58,7 +58,7 @@
     <string name="rate_select_tasks">Select all tasks you\'ve tried at this location.</string>
     <string name="rate_where_title">Where are you?</string>
     <string name="rate_area_choose">Choose an area</string>
-    <string name="rate_area_adding">Adding areaâ€¦</string>
+    <string name="rate_area_adding">Adding area…</string>
     <string name="rate_spot_name">Spot: %1$s</string>
     <string name="rate_did_you_mean">Did you mean \"%1$s\"?</string>
     <string name="rate_name_new">This will be added as a new spot at your location.</string>
@@ -71,10 +71,10 @@
     <string name="rate_detail_label">Detail (optional)</string>
     <string name="rate_detail_hint">e.g., 3rd floor near elevator</string>
     <string name="rate_submit">Submit Ratings</string>
-    <string name="rate_submitting">Submittingâ€¦</string>
+    <string name="rate_submitting">Submitting…</string>
     <string name="rate_no_test">No connection test yet</string>
     <string name="rate_no_test_msg">Go back to Spots and tap Test my connection first.</string>
-    <string name="rate_wifi_note">Wi-Fi test â€” not counted in carrier ratings.</string>
+    <string name="rate_wifi_note">Wi-Fi test — not counted in carrier ratings.</string>
     <string name="rate_wifi_blocked">You\'re on Wi-Fi. Turn off Wi-Fi and test again on mobile data to rate this spot.</string>
     <string name="rate_success_title">Ratings Submitted Successfully!</string>
     <string name="rate_success_new">Location added! Your experience helps other students find the best spots for their needs!</string>
@@ -85,8 +85,8 @@
     <string name="rate_success_help_others">Your experience helps other students find the best spots!</string>
 
     <!-- Spot panel -->
-    <string name="spot_tested_ago">Tested %1$s Â· Compare carriers â€º</string>
-    <string name="spot_compare_carriers">Compare carriers â€º</string>
+    <string name="spot_tested_ago">Tested %1$s · Compare carriers ›</string>
+    <string name="spot_compare_carriers">Compare carriers ›</string>
 
     <!-- Compare -->
     <string name="compare_avg_rating">Avg rating</string>
@@ -142,7 +142,7 @@
     <!-- Star Rating Guide -->
     <string name="star_guide_title">What do the stars mean?</string>
     <string name="star_guide_tap">Tap a star to rate</string>
-    <string name="star_guide_line">%1$d Â· %2$s: %3$s</string>
+    <string name="star_guide_line">%1$d · %2$s: %3$s</string>
     <string-array name="star_labels">
         <item>Unusable</item>
         <item>Poor</item>
@@ -154,7 +154,7 @@
         <item>Won\'t play</item>
         <item>Keeps buffering even at low quality</item>
         <item>Plays at low quality, some buffering</item>
-        <item>Smooth at 480pâ€“720p, rare buffering</item>
+        <item>Smooth at 480p–720p, rare buffering</item>
         <item>HD with no buffering</item>
     </string-array>
     <string-array name="star_guide_online_class">

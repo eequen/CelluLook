@@ -6,6 +6,7 @@ import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Spot
 import com.wifind.app.data.model.Transport
 import com.wifind.app.util.Constants
+import kotlin.math.roundToInt
 
 data class SpotSummary(
     val spot: Spot,
@@ -104,16 +105,22 @@ object SpotStats {
     }
 
     /**
-     * Best carrier = highest average rating (same formula as the spot rating).
-     * Speed only breaks ties, or decides when no carrier has any rating.
-     * `purpose` is already applied inside the stats, so it is not needed here.
+     * Best carrier = highest average rating, compared at one decimal so it matches
+     * what the table shows. Ties depend on the task: calls and browsing go to the
+     * lowest latency, everything else (and "all tasks") to the highest download speed.
+     * The other measurement decides if the first one is still tied.
      */
-    fun bestCarrier(stats: List<CarrierStats>, @Suppress("UNUSED_PARAMETER") purpose: Purpose? = null): Carrier? {
-        val withData = stats.filter { it.reportCount > 0 }
-        if (withData.isEmpty()) return null
-        return withData.maxWithOrNull(
-            compareBy<CarrierStats>({ it.avgRating ?: -1.0 }, { it.avgDownloadMbps ?: -1.0 })
-        )?.carrier
+    fun bestCarrier(stats: List<CarrierStats>, purpose: Purpose? = null): Carrier? {
+        val byRating = compareBy<CarrierStats> { s -> s.avgRating?.let { (it * 10).roundToInt() } ?: -1 }
+        val bySpeed = compareBy<CarrierStats> { it.avgDownloadMbps ?: -1.0 }
+        // Lower latency is better, so the order is reversed
+        val byLatency = compareByDescending<CarrierStats> { it.avgLatencyMs ?: Double.MAX_VALUE }
+        val order = if (purpose == Purpose.ONLINE_CLASS || purpose == Purpose.BROWSING) {
+            byRating.then(byLatency).then(bySpeed)
+        } else {
+            byRating.then(bySpeed).then(byLatency)
+        }
+        return stats.filter { it.reportCount > 0 }.maxWithOrNull(order)?.carrier
     }
 
     private fun List<Double>.averageOrNull(): Double? = if (isEmpty()) null else average()

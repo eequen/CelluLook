@@ -138,7 +138,9 @@ fun CompareScreen() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Based on students' tests on mobile data. Wi-Fi tests are not counted here.",
+            "Based on students' tests on mobile data. Wi-Fi tests are not counted here. " +
+                "Best carrier: highest rating. Ties go to lower latency (calls, browsing) " +
+                "or faster download (other tasks).",
             style = WiFindType.cardSubtitle.copy(fontSize = 11.sp),
             color = WiFindPalette.cardBorder,
             modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),

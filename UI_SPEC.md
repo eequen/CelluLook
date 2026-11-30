@@ -47,7 +47,7 @@ Design source: `ui/WiFind ui ux.pdf`. This file records how the app implements i
 ### Compare
 - Spot dropdown. No carrier chips; all three carriers are side by side.
 - Table: Metric | Globe | Smart | DITO with Avg rating, Download, Latency, Signal. "-" when a carrier has no data. Mobile data only.
-- "Last Tested" and "<Carrier> performs best." The best carrier is chosen by average rating; speed only breaks a tie or is used when there are no ratings.
+- "Last Tested" and "<Carrier> performs best." The best carrier is chosen by average rating (one decimal). Ties go to lower latency for calls and browsing, and to faster download for other tasks.
 
 ### Profile
 - Name card with edit (First and Last name). Guest: shows "Guest" and a "Sign in with Google" button; no edit.
