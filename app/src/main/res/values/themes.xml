@@ -1,3 +1,10 @@
 <resources>
-    <style name="Theme.WiFind" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Launch theme: shows the splash drawable while the app starts.
+         MainActivity switches to Theme.WiFind.Main before the first screen is drawn. -->
+    <style name="Theme.WiFind" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
+
+    <!-- Normal theme used by the app screens (no splash image behind the pages) -->
+    <style name="Theme.WiFind.Main" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

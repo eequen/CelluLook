@@ -12,6 +12,8 @@ import com.wifind.app.util.Permissions
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Leave the splash theme (set in the manifest) before the first screen is drawn
+        setTheme(R.style.Theme_WiFind_Main)
         super.onCreate(savedInstanceState)
         setContent {
             WiFindTheme {

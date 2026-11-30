@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+: the system draws the splash screen itself -->
+    <style name="Theme.WiFind" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <item name="android:windowSplashScreenBackground">#FFFFFF</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+    </style>
+</resources>
