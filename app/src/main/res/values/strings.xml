@@ -58,11 +58,17 @@
 
     <!-- Rate -->
     <string name="rate_title">Rate Connection Quality</string>
-    <string name="rate_name_hint">Enter Location Name</string>
     <string name="rate_name_existing">Adding your rating to this existing spot.</string>
     <string name="rate_select_tasks">Select all tasks you\'ve tried at this location.</string>
+    <string name="rate_where_title">Where are you?</string>
+    <string name="rate_area_choose">Choose an area</string>
+    <string name="rate_area_adding">Adding area…</string>
+    <string name="rate_spot_name">Spot: %1$s</string>
+    <string name="rate_did_you_mean">Did you mean \"%1$s\"?</string>
+    <string name="rate_name_new">This will be added as a new spot at your location.</string>
+    <string name="rate_name_no_location">New spot. Location is off, so it won\'t have a map pin.</string>
+    <string name="rate_spots_in_area">Existing spots in this area:</string>
     <string name="rate_area_label">Area</string>
-    <string name="rate_area_auto">Auto (nearest)</string>
     <string name="rate_area_new">+ New area</string>
     <string name="rate_area_new_hint">Enter new area name</string>
     <string name="rate_area_new_save">Create</string>
@@ -134,17 +140,51 @@
 
     <!-- Star Rating Guide -->
     <string name="star_guide_title">What do the stars mean?</string>
-    <string name="star_guide_1">1 star — Barely works: Constant buffering, failed uploads, timeouts.</string>
-    <string name="star_guide_2">2 stars — Poor: Frequent interruptions, slow loads, dropped calls.</string>
-    <string name="star_guide_3">3 stars — Okay: Works most of the time, occasional hiccups.</string>
-    <string name="star_guide_4">4 stars — Good: Reliable, fast enough for the task.</string>
-    <string name="star_guide_5">5 stars — Excellent: Flawless, fast, no issues at all.</string>
+    <string name="star_guide_tap">Tap a star to rate</string>
+    <string name="star_guide_line">%1$d · %2$s: %3$s</string>
+    <string-array name="star_labels">
+        <item>Unusable</item>
+        <item>Poor</item>
+        <item>Fair</item>
+        <item>Good</item>
+        <item>Excellent</item>
+    </string-array>
+    <string-array name="star_guide_streaming">
+        <item>Won\'t play</item>
+        <item>Keeps buffering even at low quality</item>
+        <item>Plays at low quality, some buffering</item>
+        <item>Smooth at 480p–720p, rare buffering</item>
+        <item>HD with no buffering</item>
+    </string-array>
+    <string-array name="star_guide_online_class">
+        <item>Can\'t join</item>
+        <item>Keeps dropping, audio breaks up</item>
+        <item>Audio OK, video choppy</item>
+        <item>Smooth audio and video, rare lag</item>
+        <item>Smooth video, screen sharing without lag</item>
+    </string-array>
+    <string-array name="star_guide_uploading">
+        <item>Upload fails</item>
+        <item>Small files are very slow or fail</item>
+        <item>Small files OK, big files slow</item>
+        <item>Files up to about 50 MB upload fine</item>
+        <item>Big files upload fast</item>
+    </string-array>
+    <string-array name="star_guide_downloading">
+        <item>Download fails</item>
+        <item>Small files are very slow or fail</item>
+        <item>Small files OK, big files slow</item>
+        <item>Files up to about 50 MB download fine</item>
+        <item>Big files download fast</item>
+    </string-array>
+    <string-array name="star_guide_browsing">
+        <item>Pages won\'t load</item>
+        <item>Very slow, often times out</item>
+        <item>Loads after a few seconds</item>
+        <item>Loads quickly</item>
+        <item>Loads instantly</item>
+    </string-array>
 
-    <string name="star_guide_streaming">Streaming Media: Watching videos or listening to music online.</string>
-    <string name="star_guide_online_class">Online Classes &amp; Calls: Attending online classes or video calls.</string>
-    <string name="star_guide_uploading">Uploading: Sending files or submitting assignments online.</string>
-    <string name="star_guide_downloading">Downloading: Downloading files, documents, or learning materials.</string>
-    <string name="star_guide_browsing">Light Browsing: Reading websites and viewing text-based content.</string>
 
     <!-- Errors -->
     <string name="error_firebase_not_configured">Firebase isn\'t set up yet. Add app/google-services.json and rebuild.</string>

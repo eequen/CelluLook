@@ -20,6 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -39,7 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,25 +56,22 @@ import com.wifind.app.data.model.Area
 import com.wifind.app.data.model.Carrier
 import com.wifind.app.data.model.NetworkGen
 import com.wifind.app.data.model.Purpose
+import com.wifind.app.data.model.Spot
 import com.wifind.app.data.model.Transport
+import com.wifind.app.data.repository.AreaMatcher
+import com.wifind.app.data.repository.SpotNames
 import com.wifind.app.data.repository.WiFindRepository
-import com.wifind.app.device.LocationHelper
 import com.wifind.app.device.TestResult
 import com.wifind.app.ui.components.BackTitleRow
 import com.wifind.app.ui.components.PrimaryButton
 import com.wifind.app.ui.components.ScreenTitle
-import com.wifind.app.ui.components.StarRatingGuide
-import com.wifind.app.ui.components.spotIcon
+import com.wifind.app.ui.components.StarGuideSheet
+import com.wifind.app.ui.components.StarHint
 import com.wifind.app.ui.components.wiCard
 import com.wifind.app.ui.icons.AppIcons
 import com.wifind.app.ui.theme.WiFindDimens
 import com.wifind.app.ui.theme.WiFindPalette
 import com.wifind.app.ui.theme.WiFindType
-import com.wifind.app.util.FirebaseAuthHelper
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 
 @Composable
 fun RateScreen(
@@ -79,24 +81,14 @@ fun RateScreen(
 ) {
     val test by com.wifind.app.ui.state.SharedState.lastTest.collectAsState()
     val areas by WiFindRepository.areas.collectAsState()
+    val spots by WiFindRepository.spots.collectAsState()
     val ui = vm.ui.collectAsState()
-    val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
-    val focus = LocalFocusManager.current
     val currentTest = test
     var showGuide by remember { mutableStateOf(false) }
 
-    // Update areas and find nearest when test completes
-    LaunchedEffect(currentTest, areas) {
-        if (currentTest != null && areas.isNotEmpty() && ui.value.areaId == null) {
-            val here = LocationHelper(vm.getApplication()).current()
-            if (here != null) {
-                val nearest = vm.findNearestArea(here.latitude, here.longitude, areas)
-                if (nearest != null) {
-                    vm.setArea(nearest)
-                }
-            }
-        }
-    }
+    LaunchedEffect(Unit) { vm.locate() }
+    // Areas may load after the location does
+    LaunchedEffect(areas) { vm.autoSelectArea() }
 
     Column(
         Modifier
@@ -107,7 +99,20 @@ fun RateScreen(
             .imePadding()
             .navigationBarsPadding(),
     ) {
-        BackTitleRow(title = stringResource(R.string.rate_title), onBack = onBack)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BackTitleRow(
+                title = stringResource(R.string.rate_title),
+                onBack = onBack,
+                modifier = Modifier.weight(1f),
+            )
+            androidx.compose.material3.IconButton(onClick = { showGuide = true }) {
+                Icon(
+                    imageVector = Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.star_guide_title),
+                    tint = WiFindPalette.navy,
+                )
+            }
+        }
         Spacer(Modifier.height(8.dp))
 
         // Connection test card
@@ -134,73 +139,7 @@ fun RateScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Location name field
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .wiCard()
-                .padding(16.dp),
-        ) {
-            Column(
-                Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Location Name", style = WiFindType.sectionHeading, color = WiFindPalette.ink)
-                Text(
-                    "Enter the name of this campus spot. If it already exists, your rating will be added to it.",
-                    style = WiFindType.cardSubtitle,
-                    color = WiFindPalette.ink.copy(alpha = 0.7f),
-                )
-                Spacer(Modifier.height(4.dp))
-                androidx.compose.material3.TextField(
-                    value = ui.value.locationName,
-                    onValueChange = vm::setName,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    colors = androidx.compose.material3.TextFieldDefaults.colors(
-                        focusedContainerColor = WiFindPalette.card,
-                        unfocusedContainerColor = WiFindPalette.card,
-                        focusedIndicatorColor = WiFindPalette.navy,
-                        unfocusedIndicatorColor = WiFindPalette.cardBorder,
-                        cursorColor = WiFindPalette.navy,
-                        focusedTextColor = WiFindPalette.ink,
-                        unfocusedTextColor = WiFindPalette.ink,
-                        focusedPlaceholderColor = WiFindPalette.ink.copy(alpha = 0.4f),
-                        unfocusedPlaceholderColor = WiFindPalette.ink.copy(alpha = 0.4f),
-                        focusedLabelColor = WiFindPalette.ink.copy(alpha = 0.6f),
-                        unfocusedLabelColor = WiFindPalette.ink.copy(alpha = 0.6f),
-                        errorIndicatorColor = WiFindPalette.errorRed,
-                        errorLabelColor = WiFindPalette.errorRed,
-                    ),
-                    label = { Text("Enter Location Name", style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.6f)) },
-                    isError = ui.value.nameError != null,
-                    supportingText = { if (ui.value.nameError != null) Text(ui.value.nameError!!, style = WiFindType.caption, color = WiFindPalette.errorRed) },
-                    shape = com.wifind.app.ui.theme.WiFindShapes.small,
-                )
-
-                // Show if existing spot
-                val existing = WiFindRepository.findByName(ui.value.locationName)
-                if (existing != null) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.CheckCircle, null, tint = WiFindPalette.ratingGood, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.rate_name_existing),
-                            style = WiFindType.cardSubtitle,
-                            color = WiFindPalette.ratingGood,
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // Area/Detail fields
+        // Where: Area + Detail
         Box(
             Modifier
                 .fillMaxWidth()
@@ -211,26 +150,26 @@ fun RateScreen(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Area & Detail", style = WiFindType.sectionHeading, color = WiFindPalette.ink)
-
-                // Area dropdown
-                val areaNames = areas.map { it.id to it.name } + listOf("new" to stringResource(R.string.rate_area_new))
-                val currentAreaId = ui.value.areaId
-                val currentAreaName = ui.value.areaName ?: stringResource(R.string.rate_area_auto)
+                Text(stringResource(R.string.rate_where_title), style = WiFindType.sectionHeading, color = WiFindPalette.ink)
 
                 DropdownAreaField(
                     label = stringResource(R.string.rate_area_label),
-                    areas = areas,
-                    selectedAreaId = currentAreaId,
-                    selectedAreaName = currentAreaName,
-                    onSelect = { area -> vm.setArea(area) },
-                    onAuto = { vm.setArea(null) },
+                    areas = AreaMatcher.sortByDistance(areas, ui.value.hereLat, ui.value.hereLon),
+                    selectedAreaId = ui.value.areaId,
+                    selectedAreaName = ui.value.areaName ?: stringResource(R.string.rate_area_choose),
+                    onSelect = vm::setArea,
                     onNew = { vm.setShowNewAreaDialog(true) },
                 )
+                if (ui.value.creatingArea) {
+                    Text(stringResource(R.string.rate_area_adding), style = WiFindType.caption, color = WiFindPalette.navy)
+                }
+                ui.value.areaError?.let {
+                    Text(it, style = WiFindType.caption, color = WiFindPalette.errorRed)
+                }
 
                 // Detail text field
                 androidx.compose.material3.TextField(
-                    value = ui.value.detail ?: "",
+                    value = ui.value.detail,
                     onValueChange = vm::setDetail,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -251,6 +190,13 @@ fun RateScreen(
                     placeholder = { Text(stringResource(R.string.rate_detail_hint), style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.4f)) },
                     shape = com.wifind.app.ui.theme.WiFindShapes.small,
                 )
+
+                SpotNameHints(
+                    ui = ui.value,
+                    spots = spots,
+                    canPin = vm.canPinSpots(),
+                    onPick = vm::pickSpot,
+                )
             }
         }
 
@@ -267,29 +213,12 @@ fun RateScreen(
                 Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Select Tasks & Rate", style = WiFindType.sectionHeading, color = WiFindPalette.ink)
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = stringResource(R.string.star_guide_title),
-                        tint = WiFindPalette.navy,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable { showGuide = true },
-                    )
-                }
+                Text("Select Tasks & Rate", style = WiFindType.sectionHeading, color = WiFindPalette.ink)
                 Text(
                     stringResource(R.string.rate_select_tasks),
                     style = WiFindType.cardSubtitle,
                     color = WiFindPalette.ink.copy(alpha = 0.7f),
                 )
-
-                // Star rating guide inline (compact)
-                StarRatingGuide(compact = true)
 
                 Spacer(Modifier.height(8.dp))
 
@@ -320,7 +249,7 @@ fun RateScreen(
                                     .clickable { vm.toggle(purpose) },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(spotIcon(purpose.label), null, tint = WiFindPalette.ink, modifier = Modifier.size(22.dp))
+                                Icon(taskIcon(purpose), null, tint = WiFindPalette.ink, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(purpose.label, style = WiFindType.body1, color = WiFindPalette.ink, modifier = Modifier.weight(1f))
                             }
@@ -342,14 +271,12 @@ fun RateScreen(
                                     )
                                 }
                             }
-                            if (error) {
-                                Text(
-                                    "Tap a star to rate",
-                                    style = WiFindType.caption,
-                                    color = WiFindPalette.errorRed,
-                                    modifier = Modifier.padding(start = 32.dp),
-                                )
-                            }
+                            StarHint(
+                                purpose = purpose,
+                                stars = stars,
+                                error = error,
+                                modifier = Modifier.padding(start = 32.dp),
+                            )
                         }
                     }
                 }
@@ -430,20 +357,17 @@ fun RateScreen(
         }
     }
 
-    // New Area Dialog — create the area in Firestore, then select it
+    // New Area Dialog
     if (ui.value.showNewAreaDialog) {
         NewAreaDialog(
+            areas = areas,
             onCreate = { name ->
                 vm.setShowNewAreaDialog(false)
-                scope.launch {
-                    val uid = FirebaseAuthHelper.currentUid() ?: ""
-                    val here = LocationHelper(vm.getApplication()).current()
-                    val newAreaId = WiFindRepository.createArea(name, here?.latitude, here?.longitude, uid)
-                    if (newAreaId.isNotBlank()) {
-                        val newArea = areas.firstOrNull { it.id == newAreaId }
-                        newArea?.let { vm.setArea(it) }
-                    }
-                }
+                vm.addArea(name)
+            },
+            onUseExisting = { area ->
+                vm.setShowNewAreaDialog(false)
+                vm.setArea(area)
             },
             onCancel = { vm.setShowNewAreaDialog(false) },
         )
@@ -451,7 +375,7 @@ fun RateScreen(
 
     // Star Rating Guide Dialog
     if (showGuide) {
-        StarRatingGuide(onDismiss = { showGuide = false })
+        StarGuideSheet(onDismiss = { showGuide = false })
     }
 }
 
@@ -462,7 +386,6 @@ private fun DropdownAreaField(
     selectedAreaId: String?,
     selectedAreaName: String,
     onSelect: (Area) -> Unit,
-    onAuto: () -> Unit,
     onNew: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -496,22 +419,6 @@ private fun DropdownAreaField(
             onDismissRequest = { open = false },
             modifier = Modifier.background(WiFindPalette.surface),
         ) {
-            // Auto option
-            androidx.compose.material3.DropdownMenuItem(
-                text = {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.CheckCircle, null, tint = WiFindPalette.navy, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.rate_area_auto), color = WiFindPalette.ink, style = WiFindType.body1)
-                    }
-                },
-                onClick = { onAuto(); open = false },
-            )
-            androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = WiFindPalette.cardBorder)
-
             areas.forEach { area ->
                 val isSelected = area.id == selectedAreaId
                 androidx.compose.material3.DropdownMenuItem(
@@ -550,7 +457,9 @@ private fun DropdownAreaField(
 
 @Composable
 private fun NewAreaDialog(
+    areas: List<Area>,
     onCreate: (String) -> Unit,
+    onUseExisting: (Area) -> Unit,
     onCancel: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
@@ -563,7 +472,7 @@ private fun NewAreaDialog(
                 androidx.compose.material3.TextField(
                     value = name,
                     onValueChange = {
-                        name = it
+                        name = it.take(AreaMatcher.MAX_AREA_NAME)
                         if (it.isNotBlank()) error = ""
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -587,6 +496,17 @@ private fun NewAreaDialog(
                     isError = error.isNotBlank(),
                     supportingText = { if (error.isNotBlank()) Text(error, style = WiFindType.caption, color = WiFindPalette.errorRed) },
                 )
+                val close = SpotNames.closeArea(name, areas)
+                if (close != null) {
+                    Text(
+                        stringResource(R.string.rate_did_you_mean, close.name),
+                        style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                        color = WiFindPalette.navy,
+                        modifier = Modifier
+                            .clickable { onUseExisting(close) }
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
+                }
             }
         },
         confirmButton = {
@@ -610,6 +530,76 @@ private fun NewAreaDialog(
             }
         },
     )
+}
+
+/** Shows what will happen to the spot name, existing spots, and "Did you mean...?". */
+@Composable
+private fun SpotNameHints(
+    ui: RateViewModel.UiState,
+    spots: List<Spot>,
+    canPin: Boolean,
+    onPick: (Spot) -> Unit,
+) {
+    val name = ui.spotName ?: return
+    val existing = spots.firstOrNull { it.nameKey == Spot.keyOf(name) }
+
+    Text(
+        stringResource(R.string.rate_spot_name, name),
+        style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+        color = WiFindPalette.ink,
+    )
+    if (existing != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CheckCircle, null, tint = WiFindPalette.ratingGood, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(R.string.rate_name_existing),
+                style = WiFindType.cardSubtitle,
+                color = WiFindPalette.ratingGood,
+            )
+        }
+    } else {
+        val close = SpotNames.closeMatch(name, spots)
+        if (close != null) {
+            Text(
+                stringResource(R.string.rate_did_you_mean, close.name),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                color = WiFindPalette.navy,
+                modifier = Modifier.clickable { onPick(close) }.padding(vertical = 4.dp),
+            )
+        }
+        Text(
+            stringResource(if (canPin) R.string.rate_name_new else R.string.rate_name_no_location),
+            style = WiFindType.caption,
+            color = WiFindPalette.ink.copy(alpha = 0.7f),
+        )
+    }
+
+    // Existing spots in the same area, so students reuse them instead of making copies
+    val sameArea = spots.filter { ui.areaId != null && it.areaId == ui.areaId && it.id != existing?.id }
+    if (sameArea.isNotEmpty()) {
+        Text(
+            stringResource(R.string.rate_spots_in_area),
+            style = WiFindType.caption,
+            color = WiFindPalette.ink.copy(alpha = 0.7f),
+        )
+        sameArea.take(5).forEach { spot ->
+            Text(
+                spot.name,
+                style = WiFindType.cardSubtitle,
+                color = WiFindPalette.navy,
+                modifier = Modifier.fillMaxWidth().clickable { onPick(spot) }.padding(vertical = 4.dp),
+            )
+        }
+    }
+}
+
+private fun taskIcon(purpose: Purpose): ImageVector = when (purpose) {
+    Purpose.STREAMING -> Icons.Filled.PlayCircle
+    Purpose.ONLINE_CLASS -> Icons.Filled.Videocam
+    Purpose.UPLOADING -> Icons.Filled.CloudUpload
+    Purpose.DOWNLOADING -> Icons.Filled.CloudDownload
+    Purpose.BROWSING -> Icons.Filled.Language
 }
 
 @Composable

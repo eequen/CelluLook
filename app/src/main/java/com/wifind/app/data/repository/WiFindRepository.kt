@@ -378,9 +378,13 @@ object WiFindRepository {
         return R * c
     }
 
-    /** Create a new area. */
-    suspend fun createArea(name: String, lat: Double?, lon: Double?, uid: String): String = suspendCancellableCoroutine { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume("")
+    /**
+     * Create a new area and return it right away. Like submit(), the write is not
+     * awaited, so it also works offline and uploads later.
+     */
+    suspend fun createArea(name: String, lat: Double, lon: Double): Area? {
+        val db = db ?: return null
+        val uid = ensureUid()
         val ref = db.collection("areas").document()
         val area = Area(
             id = ref.id,
@@ -391,12 +395,8 @@ object WiFindRepository {
             createdBy = uid,
             createdEpochMs = System.currentTimeMillis(),
         )
-        ref.set(area).addOnSuccessListener {
-            if (cont.isActive) cont.resume(ref.id)
-        }.addOnFailureListener { e ->
-            Log.e(TAG, "create area failed", e)
-            if (cont.isActive) cont.resume("")
-        }
+        ref.set(area).addOnFailureListener { Log.e(TAG, "create area failed", it) }
+        return area
     }
 
     /**

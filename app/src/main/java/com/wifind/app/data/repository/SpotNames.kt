@@ -1,5 +1,6 @@
 package com.wifind.app.data.repository
 
+import com.wifind.app.data.model.Area
 import com.wifind.app.data.model.Spot
 
 object SpotNames {
@@ -10,6 +11,17 @@ object SpotNames {
         return spots
             .map { it to distance(key, it.nameKey) }
             .filter { (spot, d) -> d in 1..maxTypos(spot.nameKey) }
+            .minByOrNull { it.second }
+            ?.first
+    }
+
+    /** An existing area with a very similar name, for "Did you mean...?". */
+    fun closeArea(typed: String, areas: List<Area>): Area? {
+        val key = Area.keyOf(typed)
+        if (key.length < 4 || areas.any { it.nameKey == key }) return null
+        return areas
+            .map { it to distance(key, it.nameKey) }
+            .filter { (area, d) -> d in 1..maxTypos(area.nameKey) }
             .minByOrNull { it.second }
             ?.first
     }
