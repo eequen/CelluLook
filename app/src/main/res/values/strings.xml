@@ -19,9 +19,10 @@
     <string name="landing_guest">Continue as guest</string>
     <string name="landing_guest_hint">Guests can browse the map and ratings, but need to sign in with Google to rate a spot.</string>
     <string name="name_form_title">What should we call you?</string>
-    <string name="name_form_hint">Enter your name or nickname</string>
+    <string name="name_form_first_hint">First name</string>
+    <string name="name_form_last_hint">Last name</string>
     <string name="name_form_save">Save &amp; Start</string>
-    <string name="name_form_error">Please enter a name</string>
+    <string name="name_form_error">Please enter your first and last name</string>
 
     <!-- Home -->
     <string name="home_recommended">Recommended for you</string>

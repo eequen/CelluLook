@@ -83,6 +83,9 @@ fun WiFindNavGraph() {
     val scope = rememberCoroutineScope()
     var signInPending by remember { mutableStateOf(false) }
     var guestPending by remember { mutableStateOf(false) }
+    // Name from the Google account, used to pre-fill the name form
+    var prefillFirstName by remember { mutableStateOf("") }
+    var prefillLastName by remember { mutableStateOf("") }
 
     // Google Sign-In: launch the consent screen, then link the credential to
     // the current anonymous uid so ratings history is preserved.
@@ -94,12 +97,26 @@ fun WiFindNavGraph() {
             scope.launch {
                 val user = WiFindRepository.completeGoogleSignIn(result.data)
                 if (user != null) {
-                    val name = user.displayName
-                    if (!name.isNullOrBlank()) WiFindRepository.saveUserName(user.uid, name)
                     isAuthenticated.value = true
-                    nav.navigate(Routes.HOME) {
-                        popUpTo(Routes.LANDING) { inclusive = true }
-                        launchSingleTop = true
+                    val savedName = WiFindRepository.getUserName(user.uid)
+                    if (!savedName.isNullOrBlank()) {
+                        // Returning user: the name is already saved, go straight to Home
+                        nav.navigate(Routes.HOME) {
+                            popUpTo(Routes.LANDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    } else {
+                        // First time: split the Google name into first and last name
+                        // and let the student confirm or fix it.
+                        val parts = user.displayName.orEmpty().trim()
+                            .split(Regex("\\s+")).filter { it.isNotBlank() }
+                        prefillFirstName = (if (parts.size > 1) parts.dropLast(1).joinToString(" ")
+                        else parts.firstOrNull().orEmpty()).take(15)
+                        prefillLastName = (if (parts.size > 1) parts.last() else "").take(14)
+                        nav.navigate(Routes.NAME_FORM) {
+                            popUpTo(Routes.LANDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     }
                 }
             }
@@ -179,18 +196,29 @@ fun WiFindNavGraph() {
             }
             composable(Routes.NAME_FORM) {
                 NameFormScreen(
-                    onSave = { name ->
-                        // Save name to the user's profile, then navigate to Home
+                    initialFirstName = prefillFirstName,
+                    initialLastName = prefillLastName,
+                    onSave = { firstName, lastName ->
+                        // Saved as one display name: "First Last" (max 30 characters)
                         scope.launch {
                             val uid = FirebaseAuthHelper.currentUid()
-                            if (!uid.isNullOrBlank()) WiFindRepository.saveUserName(uid, name)
+                            if (!uid.isNullOrBlank()) {
+                                WiFindRepository.saveUserName(uid, "$firstName $lastName")
+                            }
                         }
                         nav.navigate(Routes.HOME) {
-                            popUpTo(Routes.LANDING) { inclusive = true }
+                            popUpTo(Routes.NAME_FORM) { inclusive = true }
                             launchSingleTop = true
                         }
                     },
-                    onBack = { nav.navigate(Routes.LANDING) { popUpTo(Routes.LANDING) { inclusive = true } } },
+                    onBack = {
+                        // Cancel: sign out so the student can choose again on the landing screen
+                        scope.launch { WiFindRepository.signOut() }
+                        nav.navigate(Routes.LANDING) {
+                            popUpTo(Routes.NAME_FORM) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                 )
             }
 
