@@ -17,7 +17,6 @@
     <string name="landing_subtitle">Find the best mobile data spots on campus</string>
     <string name="landing_continue">Continue with Google</string>
     <string name="landing_skip">Continue anonymously</string>
-    <string name="default_web_client_id">YOUR_CLIENT_ID.apps.googleusercontent.com</string>
     <string name="name_form_title">What should we call you?</string>
     <string name="name_form_hint">Enter your name or nickname</string>
     <string name="name_form_save">Save &amp; Start</string>
