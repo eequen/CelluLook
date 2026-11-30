@@ -1,160 +1,122 @@
 /**
- * Migration script: Assign areas to existing spots based on spots.csv
- * 
- * Usage:
- * 1. Export spots from Firestore: node export-firestore.js (produces spots.json)
- * 2. Prepare spots.csv with columns: spotId,spotName,areaName,areaId
- * 3. Run: node migrate-spots-to-areas.js
- * 
- * This script:
- * - Reads spots.csv (spotId, areaName, areaId)
- * - Creates/updates areas in Firestore
- * - Updates each spot with areaId, area name, and empty detail
+ * One-time migration (Step 6): one area per campus spot, with coordinates.
+ * REPLACES the old migrate-spots-to-areas.js.
+ *
+ * Input: area-mapping.csv  (spotId,spotName,areaName,detail)
+ *   - Default: areaName = spot name, detail empty (one area per spot).
+ *   - To merge two spots into one area, give them the same areaName
+ *     (and put the difference in "detail").
+ *
+ * What it does:
+ *   1. Reads the CSV and the live spots from Firestore.
+ *   2. Creates one area per unique areaName (coords = average of its spots).
+ *   3. Updates each spot: areaId, area, detail, name, nameKey (same doc ID,
+ *      so reports stay attached).
+ *   4. Deletes the old "migration-script" areas that nothing uses anymore.
+ *   5. Shows a PREVIEW first and writes only after you type "yes".
+ *
+ * Run: node migrate-spots-to-areas.js
  */
-
 const { initializeApp, cert } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const fs = require('fs');
-const path = require('path');
+const readline = require('readline');
 const csv = require('csv-parser');
 
-// CONFIGURATION
-const SERVICE_ACCOUNT_PATH = './serviceAccountKey.json';
-const SPOTS_CSV_PATH = './spots.csv';
-const FIRESTORE_COLLECTION_SPOTS = 'spots';
-const FIRESTORE_COLLECTION_AREAS = 'areas';
+const KEY_PATH = './serviceAccountKey.json';
+const CSV_PATH = './area-mapping.csv';
 
-// Initialize Firebase Admin
-if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
-  console.error(`❌ Service account key not found at ${SERVICE_ACCOUNT_PATH}`);
-  console.error('Download from Firebase Console > Project Settings > Service Accounts > Generate New Private Key');
-  process.exit(1);
-}
+// Same rule as Area.keyOf / Spot.keyOf in the app.
+const keyOf = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+const slug = (s) => keyOf(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const app = initializeApp({
-  credential: cert(SERVICE_ACCOUNT_PATH),
-});
-
-const db = getFirestore(app);
-
-// Parse CSV
-function parseCSV(filePath) {
-  return new Promise((resolve, reject) => {
-    const results = [];
-    fs.createReadStream(filePath)
-      .pipe(csv())
-      .on('data', (row) => results.push(row))
-      .on('end', () => resolve(results))
-      .on('error', reject);
+function readCsv(p) {
+  return new Promise((res, rej) => {
+    const rows = [];
+    fs.createReadStream(p).pipe(csv())
+      .on('data', (r) => rows.push(r)).on('end', () => res(rows)).on('error', rej);
   });
+}
+function ask(q) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((res) => rl.question(q, (a) => { rl.close(); res(a.trim()); }));
 }
 
 async function main() {
-  console.log('🔄 Starting area migration...\n');
+  if (!fs.existsSync(KEY_PATH)) { console.error('Missing ' + KEY_PATH); process.exit(1); }
+  if (!fs.existsSync(CSV_PATH)) { console.error('Missing ' + CSV_PATH); process.exit(1); }
+  const db = getFirestore(initializeApp({ credential: cert(KEY_PATH) }));
 
-  // 1. Read CSV mapping
-  if (!fs.existsSync(SPOTS_CSV_PATH)) {
-    console.error(`❌ CSV file not found at ${SPOTS_CSV_PATH}`);
-    console.error('Create spots.csv with columns: spotId,spotName,areaName,areaId');
-    process.exit(1);
+  const rows = await readCsv(CSV_PATH);
+  const spotSnap = await db.collection('spots').get();
+  const spots = new Map(spotSnap.docs.map((d) => [d.id, d.data()]));
+
+  // Group spots by area name.
+  const groups = new Map(); // areaKey -> { name, spots: [{id, data, detail}] }
+  for (const r of rows) {
+    const areaName = (r.areaName || '').trim();
+    const data = spots.get((r.spotId || '').trim());
+    if (!areaName) { console.error('Empty areaName for ' + r.spotId); process.exit(1); }
+    if (areaName.length > 50) { console.error('Area name over 50 chars: ' + areaName); process.exit(1); }
+    if (!data) { console.error('Spot not found in Firestore: ' + r.spotId); process.exit(1); }
+    if (typeof data.lat !== 'number' || typeof data.lon !== 'number') {
+      console.error('Spot has no coordinates: ' + data.name); process.exit(1);
+    }
+    const k = keyOf(areaName);
+    if (!groups.has(k)) groups.set(k, { name: areaName, spots: [] });
+    groups.get(k).spots.push({ id: r.spotId.trim(), data, detail: (r.detail || '').trim() });
   }
 
-  const mappings = await parseCSV(SPOTS_CSV_PATH);
-  console.log(`📄 Loaded ${mappings.length} spot-area mappings from CSV\n`);
-
-  // 2. Group by areaId to create areas first
-  const areaMap = new Map(); // areaId -> { name, spots: [] }
-  for (const m of mappings) {
-    if (!m.areaId || !m.areaName) {
-      console.warn(`⚠️  Skipping row with missing areaId/areaName: ${JSON.stringify(m)}`);
-      continue;
-    }
-    if (!areaMap.has(m.areaId)) {
-      areaMap.set(m.areaId, { name: m.areaName, spots: [] });
-    }
-    areaMap.get(m.areaId).spots.push(m);
-  }
-
-  // 3. Create/update areas in Firestore
-  console.log('📍 Creating/updating areas...');
-  const areaRefs = new Map(); // areaId -> DocumentReference
-  for (const [areaId, areaData] of areaMap.entries()) {
-    const areaRef = db.collection(FIRESTORE_COLLECTION_AREAS).doc(areaId);
-    const snap = await areaRef.get();
-    if (!snap.exists) {
-      await areaRef.set({
-        name: areaData.name,
-        nameKey: areaData.name.toLowerCase().replace(/\s+/g, ''),
-        lat: null,
-        lon: null,
-        createdBy: 'migration-script',
-        createdEpochMs: Date.now(),
-      });
-      console.log(`  ✅ Created area: ${areaData.name} (${areaId})`);
-    } else {
-      await areaRef.update({ name: areaData.name, nameKey: areaData.name.toLowerCase().replace(/\s+/g, '') });
-      console.log(`  🔄 Updated area: ${areaData.name} (${areaId})`);
-    }
-    areaRefs.set(areaId, areaRef);
-  }
-
-  // 4. Update spots with area info
-  console.log('\n📍 Updating spots with area assignments...');
-  const batch = db.batch();
-  let updated = 0;
-
-  for (const m of mappings) {
-    if (!m.spotId || !m.areaId) continue;
-
-    const spotRef = db.collection(FIRESTORE_COLLECTION_SPOTS).doc(m.spotId);
-    const areaRef = areaRefs.get(m.areaId);
-
-    if (!areaRef) {
-      console.warn(`⚠️  Area ref not found for spot ${m.spotId}, area ${m.areaId}`);
-      continue;
-    }
-
-    batch.update(spotRef, {
-      areaId: m.areaId,
-      area: m.areaName,
-      detail: '',
+  const newAreaIds = new Set();
+  const plan = [];
+  for (const [k, g] of groups) {
+    const lat = g.spots.reduce((a, s) => a + s.data.lat, 0) / g.spots.length;
+    const lon = g.spots.reduce((a, s) => a + s.data.lon, 0) / g.spots.length;
+    const first = g.spots.reduce((a, s) => (s.data.createdEpochMs < a.data.createdEpochMs ? s : a));
+    const id = 'area-' + slug(g.name);
+    newAreaIds.add(id);
+    plan.push({
+      id, name: g.name, nameKey: k, lat, lon,
+      createdBy: first.data.createdBy, createdEpochMs: first.data.createdEpochMs, spots: g.spots,
     });
-    updated++;
-
-    // Commit in batches of 400 (Firestore batch limit is 500)
-    if (updated % 400 === 0) {
-      await batch.commit();
-      console.log(`  📦 Committed batch of ${updated} spots...`);
-    }
   }
 
+  // Old areas created by the previous migration and no longer used.
+  const areaSnap = await db.collection('areas').get();
+  const toDelete = areaSnap.docs.filter(
+    (d) => d.data().createdBy === 'migration-script' && !newAreaIds.has(d.id));
+
+  console.log('\n=== PREVIEW ===');
+  for (const a of plan) {
+    console.log(`AREA ${a.id}  "${a.name}"  (${a.lat.toFixed(6)}, ${a.lon.toFixed(6)})`);
+    for (const s of a.spots) {
+      const full = s.detail ? `${a.name} – ${s.detail}` : a.name;
+      console.log(`   spot ${s.id}: "${s.data.name}" -> "${full}"`);
+    }
+  }
+  toDelete.forEach((d) => console.log(`DELETE old area ${d.id} "${d.data().name}"`));
+  console.log(`\n${plan.length} areas, ${rows.length} spots, ${toDelete.length} old areas to delete.`);
+
+  if ((await ask('Type "yes" to write to Firestore: ')) !== 'yes') {
+    console.log('Cancelled. Nothing was written.'); process.exit(0);
+  }
+
+  const batch = db.batch();
+  for (const a of plan) {
+    batch.set(db.collection('areas').doc(a.id), {
+      name: a.name, nameKey: a.nameKey, lat: a.lat, lon: a.lon,
+      createdBy: a.createdBy, createdEpochMs: a.createdEpochMs,
+    });
+    for (const s of a.spots) {
+      const full = s.detail ? `${a.name} – ${s.detail}` : a.name;
+      batch.update(db.collection('spots').doc(s.id), {
+        areaId: a.id, area: a.name, detail: s.detail, name: full, nameKey: keyOf(full),
+      });
+    }
+  }
+  toDelete.forEach((d) => batch.delete(d.ref));
   await batch.commit();
-  console.log(`\n✅ Migration complete! Updated ${updated} spots.`);
-
-  // 5. Verify
-  console.log('\n🔍 Verifying migration...');
-  const verifySnap = await db.collection(FIRESTORE_COLLECTION_SPOTS)
-    .where('areaId', '!=', null)
-    .limit(15)
-    .get();
-  console.log(`Sample of updated spots:`);
-  verifySnap.docs.forEach(doc => {
-    const d = doc.data();
-    console.log(`  - ${d.name}: area="${d.area}" (${d.areaId})`);
-  });
-
-  // Count areas
-  const areasSnap = await db.collection(FIRESTORE_COLLECTION_AREAS).get();
-  console.log(`\n📊 Total areas created: ${areasSnap.size}`);
-  areasSnap.docs.forEach(doc => {
-    const d = doc.data();
-    console.log(`  - ${d.name} (${doc.id})`);
-  });
-
+  console.log('Done.');
   process.exit(0);
 }
-
-main().catch(err => {
-  console.error('❌ Migration failed:', err);
-  process.exit(1);
-});
+main().catch((e) => { console.error(e); process.exit(1); });
