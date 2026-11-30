@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,8 +24,6 @@ import com.wifind.app.ui.theme.WiFindType
 
 @Composable
 fun AppHeader(
-    onSettingsClick: () -> Unit,
-    showSettings: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().statusBarsPadding()) {
@@ -54,16 +50,6 @@ fun AppHeader(
                     style = WiFindType.cardSubtitle,
                     color = WiFindPalette.ink,
                 )
-            }
-            if (showSettings) {
-                IconButton(onClick = onSettingsClick) {
-                    Icon(
-                        painter = AppIcons.settings(),
-                        contentDescription = stringResource(R.string.settings_title),
-                        tint = WiFindPalette.ink,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
             }
         }
         HorizontalDivider(

@@ -41,8 +41,8 @@ import com.wifind.app.ui.theme.WiFindType
 
 // The two names are saved as one display name ("First Last"), and Firestore rules
 // allow at most 30 characters. 15 + 1 space + 14 = 30.
-private const val MAX_FIRST_NAME = 15
-private const val MAX_LAST_NAME = 14
+const val MAX_FIRST_NAME = 15
+const val MAX_LAST_NAME = 14
 
 /**
  * Asks the student for a first and last name after signing in with Google.

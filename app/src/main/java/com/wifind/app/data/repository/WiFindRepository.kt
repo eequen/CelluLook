@@ -243,31 +243,54 @@ object WiFindRepository {
         auth.signOut()
     }
 
-    /** Get current user's display name from Firestore users collection. */
-    suspend fun getUserName(uid: String): String? = suspendCancellableCoroutine { cont ->
+    /** Saved profile name. first/last can be blank for profiles saved before the split. */
+    data class UserProfile(val firstName: String, val lastName: String, val displayName: String)
+
+    /**
+     * Reads users/{uid}. Returns null when the read FAILED (offline, no cache),
+     * and a profile with a blank displayName when the document does not exist.
+     */
+    suspend fun getUserProfile(uid: String): UserProfile? = suspendCancellableCoroutine { cont ->
         val db = db ?: return@suspendCancellableCoroutine cont.resume(null)
         db.collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
+                val display = doc.getString("displayName") ?: doc.getString("name") ?: ""
                 if (cont.isActive) cont.resume(
-                    doc.getString("displayName") ?: doc.getString("name")
+                    UserProfile(
+                        firstName = doc.getString("firstName") ?: "",
+                        lastName = doc.getString("lastName") ?: "",
+                        displayName = display,
+                    )
                 )
             }
-            .addOnFailureListener {
-                if (cont.isActive) cont.resume(null)
-            }
+            .addOnFailureListener { if (cont.isActive) cont.resume(null) }
     }
 
-    /** Save user's display name to Firestore users collection. */
-    suspend fun saveUserName(uid: String, name: String) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
-        // Field names must match firestore.rules: displayName + createdAt.
-        val safeName = name.trim().take(30)
-        db.collection("users").document(uid).set(
-            mapOf("displayName" to safeName, "createdAt" to FieldValue.serverTimestamp())
-        )
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) } // non-fatal
-    }
+    /** Get current user's display name from Firestore users collection. */
+    suspend fun getUserName(uid: String): String? = getUserProfile(uid)?.displayName
+
+    /**
+     * Save the name. Returns true when Firestore accepted the write.
+     * displayName ("First Last", max 30) is what firestore.rules checks;
+     * firstName and lastName are kept so the edit form can be pre-filled.
+     */
+    suspend fun saveUserName(uid: String, firstName: String, lastName: String): Boolean =
+        suspendCancellableCoroutine { cont ->
+            val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
+            val first = firstName.trim().replace(Regex("\\s+"), " ").take(15)
+            val last = lastName.trim().replace(Regex("\\s+"), " ").take(14)
+            db.collection("users").document(uid).set(
+                mapOf(
+                    "displayName" to "$first $last".trim().take(30),
+                    "firstName" to first,
+                    "lastName" to last,
+                    "updatedEpochMs" to System.currentTimeMillis(),
+                ),
+                com.google.firebase.firestore.SetOptions.merge(),
+            )
+                .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(false) }
+        }
 
     /** Re-attach the Firestore listeners (used by the retry UI). */
     fun refresh() { listen() }
@@ -474,27 +497,36 @@ object WiFindRepository {
     fun userReports(uid: String): List<ConnectivityReport> =
         _reports.value.filter { it.uid == uid }.sortedByDescending { it.createdEpochMs }
 
-    /** Delete a user's report. */
-    suspend fun deleteReport(reportId: String) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
+    /** Delete a user's report. Returns true when Firestore accepted it. */
+    suspend fun deleteReport(reportId: String): Boolean = suspendCancellableCoroutine { cont ->
+        val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
         db.collection(Constants.COLLECTION_REPORTS).document(reportId).delete()
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) } // non-fatal
+            .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+            .addOnFailureListener { if (cont.isActive) cont.resume(false) }
     }
 
-    /** Update a user's rating (stars 1..5) for a specific purpose. */
-    suspend fun updateReportRating(reportId: String, purpose: Purpose, stars: Int) = suspendCancellableCoroutine<Unit> { cont ->
-        val db = db ?: return@suspendCancellableCoroutine cont.resume(Unit)
-        val field = when (purpose) {
-            Purpose.STREAMING -> "ratingStreaming"
-            Purpose.ONLINE_CLASS -> "ratingOnlineClasses"
-            Purpose.UPLOADING -> "ratingUpload"
-            Purpose.DOWNLOADING -> "ratingDownload"
-            Purpose.BROWSING -> "ratingBrowsing"
+    /**
+     * Update the star ratings of the user's own report (0..5 each) and stamp
+     * updatedEpochMs. Only these fields change, as firestore.rules requires.
+     * Returns true when Firestore accepted the write.
+     */
+    suspend fun updateReportRatings(reportId: String, ratings: Map<Purpose, Int>): Boolean =
+        suspendCancellableCoroutine { cont ->
+            val db = db ?: return@suspendCancellableCoroutine cont.resume(false)
+            val updates = HashMap<String, Any>()
+            ratings.forEach { (purpose, stars) ->
+                val field = when (purpose) {
+                    Purpose.STREAMING -> "ratingStreaming"
+                    Purpose.ONLINE_CLASS -> "ratingOnlineClasses"
+                    Purpose.UPLOADING -> "ratingUpload"
+                    Purpose.DOWNLOADING -> "ratingDownload"
+                    Purpose.BROWSING -> "ratingBrowsing"
+                }
+                updates[field] = stars.coerceIn(0, 5)
+            }
+            updates["updatedEpochMs"] = System.currentTimeMillis()
+            db.collection(Constants.COLLECTION_REPORTS).document(reportId).update(updates)
+                .addOnSuccessListener { if (cont.isActive) cont.resume(true) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(false) }
         }
-        db.collection(Constants.COLLECTION_REPORTS).document(reportId)
-            .update(field, stars)
-            .addOnSuccessListener { if (cont.isActive) cont.resume(Unit) }
-            .addOnFailureListener { if (cont.isActive) cont.resume(Unit) }
-    }
 }

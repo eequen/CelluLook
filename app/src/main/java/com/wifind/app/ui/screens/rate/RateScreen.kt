@@ -3,6 +3,7 @@ package com.wifind.app.ui.screens.rate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -104,6 +106,7 @@ fun RateScreen(
                 title = stringResource(R.string.rate_title),
                 onBack = onBack,
                 modifier = Modifier.weight(1f),
+                horizontalPadding = 0.dp,
             )
             androidx.compose.material3.IconButton(onClick = { showGuide = true }) {
                 Icon(
@@ -222,17 +225,17 @@ fun RateScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                Purpose.entries.forEach { purpose ->
+                Purpose.entries.forEachIndexed { index, purpose ->
                     val checked = purpose in ui.value.checked
                     val stars = ui.value.stars[purpose] ?: 0
                     val error = ui.value.ratingError != null && checked && stars == 0
 
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    if (index > 0) {
+                        androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = WiFindPalette.cardBorder)
+                    }
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Row(
-                            Modifier.fillMaxWidth(),
+                            Modifier.fillMaxWidth().clickable { vm.toggle(purpose) },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
@@ -243,39 +246,33 @@ fun RateScreen(
                                     uncheckedColor = WiFindPalette.cardBorder,
                                 ),
                             )
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { vm.toggle(purpose) },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(taskIcon(purpose), null, tint = WiFindPalette.ink, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Text(purpose.label, style = WiFindType.body1, color = WiFindPalette.ink, modifier = Modifier.weight(1f))
-                            }
+                            Icon(taskIcon(purpose), null, tint = WiFindPalette.ink, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(purpose.label, style = WiFindType.body1, color = WiFindPalette.ink, modifier = Modifier.weight(1f))
                         }
 
                         if (checked) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 32.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
+                            // Stars and hint start at the same x as the task icon (checkbox is 48dp wide)
+                            Row(Modifier.padding(start = 48.dp)) {
                                 (1..5).forEach { n ->
-                                    Icon(
-                                        imageVector = if (n <= stars) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                        contentDescription = "$n star${if (n > 1) "s" else ""}",
-                                        tint = if (n <= stars) WiFindPalette.navy else WiFindPalette.cardBorder,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clickable { vm.setStars(purpose, n) },
-                                    )
+                                    Box(
+                                        Modifier.size(36.dp).clickable { vm.setStars(purpose, n) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (n <= stars) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                            contentDescription = "$n star${if (n > 1) "s" else ""}",
+                                            tint = if (n <= stars) WiFindPalette.navy else WiFindPalette.cardBorder,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    }
                                 }
                             }
                             StarHint(
                                 purpose = purpose,
                                 stars = stars,
                                 error = error,
-                                modifier = Modifier.padding(start = 32.dp),
+                                modifier = Modifier.padding(start = 48.dp, top = 2.dp, bottom = 4.dp),
                             )
                         }
                     }
@@ -397,18 +394,23 @@ private fun DropdownAreaField(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(label, style = WiFindType.body1, color = WiFindPalette.ink)
+        Box {
         Box(
             Modifier
                 .fillMaxWidth()
-                .wiCard()
+                .height(56.dp)
+                .clip(shape)
+                .background(WiFindPalette.card)
+                .border(1.dp, WiFindPalette.cardBorder, shape)
                 .clickable { open = true }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(AppIcons.pin(), null, tint = WiFindPalette.ink, modifier = Modifier.size(24.dp))
+                Icon(AppIcons.pin(), null, tint = WiFindPalette.ink, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(selectedAreaName, style = WiFindType.body1, color = WiFindPalette.ink, modifier = Modifier.weight(1f))
                 Icon(Icons.Filled.KeyboardArrowDown, "Choose area", tint = WiFindPalette.ink)
@@ -452,6 +454,7 @@ private fun DropdownAreaField(
                 },
                 onClick = { onNew(); open = false },
             )
+        }
         }
     }
 }
@@ -689,8 +692,11 @@ private fun ConnectionTestCard(test: TestResult) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
+                    // carrierLabel already includes the network type ("Globe · 4G"), so do not repeat it below
                     Text(test.carrierLabel, style = WiFindType.cardTitle, color = WiFindPalette.ink)
-                    Text(test.report.networkGen.label.ifBlank { "-" }, style = WiFindType.cardSubtitle, color = WiFindPalette.ink)
+                    if (test.report.transport == Transport.WIFI) {
+                        Text(stringResource(R.string.rate_wifi_note), style = WiFindType.cardSubtitle, color = WiFindPalette.ink)
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))

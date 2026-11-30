@@ -89,13 +89,6 @@ fun HomeScreen(
 
         Spacer(Modifier.height(28.dp))
 
-        // Carrier filter chips
-        CarrierFilterChips(
-            selected = carrierFilter,
-            onSelect = { SharedState.homeCarrierFilter.value = it },
-        )
-        Spacer(Modifier.height(14.dp))
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Recommended Spots",
@@ -123,7 +116,15 @@ fun HomeScreen(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
+
+        // Carrier filter chips
+        CarrierFilterChips(
+            selected = carrierFilter,
+            onSelect = { SharedState.homeCarrierFilter.value = it },
+        )
+        Spacer(Modifier.height(16.dp))
+
 
         when {
             !configured -> NoticeCard(

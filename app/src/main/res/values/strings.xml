@@ -69,7 +69,7 @@
     <string name="rate_name_no_location">New spot. Location is off, so it won\'t have a map pin.</string>
     <string name="rate_spots_in_area">Existing spots in this area:</string>
     <string name="rate_area_label">Area</string>
-    <string name="rate_area_new">+ New area</string>
+    <string name="rate_area_new">New area</string>
     <string name="rate_area_new_hint">Enter new area name</string>
     <string name="rate_area_new_save">Create</string>
     <string name="rate_detail_label">Detail (optional)</string>

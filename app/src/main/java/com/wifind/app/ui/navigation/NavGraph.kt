@@ -4,13 +4,17 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -22,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +63,6 @@ import com.wifind.app.ui.screens.profile.ProfileScreen
 import com.wifind.app.ui.screens.profile.SettingsInProfileScreen
 import com.wifind.app.ui.screens.rate.RateScreen
 import com.wifind.app.ui.screens.rate.RateSuccessScreen
-import com.wifind.app.ui.screens.settings.SettingsScreen
 import com.wifind.app.ui.screens.spots.SpotsScreen
 import com.wifind.app.ui.state.SharedState
 import com.wifind.app.ui.theme.WiFindPalette
@@ -151,6 +155,26 @@ fun WiFindNavGraph() {
         }
     }
 
+    // The app can be killed while the name form is open. A Google user without a saved
+    // name goes back to the form. If the check fails (offline) we do nothing.
+    LaunchedEffect(Unit) {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (startRoute == Routes.HOME && user != null && !user.isAnonymous) {
+            val profile = WiFindRepository.getUserProfile(user.uid)
+            if (profile != null && profile.displayName.isBlank()) {
+                val parts = user.displayName.orEmpty().trim()
+                    .split(Regex("\\s+")).filter { it.isNotBlank() }
+                prefillFirstName = (if (parts.size > 1) parts.dropLast(1).joinToString(" ")
+                else parts.firstOrNull().orEmpty()).take(15)
+                prefillLastName = (if (parts.size > 1) parts.last() else "").take(14)
+                nav.navigate(Routes.NAME_FORM) {
+                    popUpTo(Routes.HOME) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+
     // Opens the Google account picker (used by Landing, Spots and Profile)
     val startGoogleSignIn: () -> Unit = {
         val intent = WiFindRepository.googleSignInIntent()
@@ -164,14 +188,9 @@ fun WiFindNavGraph() {
         containerColor = WiFindPalette.surface,
         topBar = {
             if (!isAuthScreen && !hideBars) {
-                Column(Modifier.background(WiFindPalette.surface)) {
+                Column(Modifier.background(WiFindPalette.surface).animateContentSize()) {
                     if (onTab) {
-                        // AppHeader without settings gear for Profile tab
-                        val showSettings = onTab && currentRoute != Routes.PROFILE
-                        AppHeader(
-                            onSettingsClick = { if (showSettings) nav.navigate(Routes.SETTINGS) },
-                            showSettings = showSettings,
-                        )
+                        AppHeader()
                     } else {
                         Spacer(Modifier.statusBarsPadding())
                     }
@@ -180,7 +199,12 @@ fun WiFindNavGraph() {
             }
         },
         bottomBar = {
-            if (showBar && !isAuthScreen && !hideBars) {
+            // Slides away instead of popping out, so the page does not jump
+            AnimatedVisibility(
+                visible = showBar && !isAuthScreen && !hideBars,
+                enter = slideInVertically(tween(FADE_MS)) { it } + fadeIn(tween(FADE_MS)),
+                exit = slideOutVertically(tween(FADE_MS)) { it } + fadeOut(tween(FADE_MS)),
+            ) {
                 BottomNavBar(
                     currentRoute = currentRoute,
                     onNavigate = { route -> nav.openTab(route) },
@@ -192,10 +216,11 @@ fun WiFindNavGraph() {
             navController = nav,
             startDestination = startRoute,
             modifier = Modifier.padding(padding).clipToBounds(),
-            enterTransition = { fadeIn(tween(FADE_MS)) },
-            exitTransition = { fadeOut(tween(FADE_MS)) },
-            popEnterTransition = { fadeIn(tween(FADE_MS)) },
-            popExitTransition = { fadeOut(tween(FADE_MS)) },
+            // Fade-through: the old page fades out fast, then the new page fades in (no overlap)
+            enterTransition = { fadeIn(tween(FADE_MS, delayMillis = FADE_OUT_MS)) },
+            exitTransition = { fadeOut(tween(FADE_OUT_MS)) },
+            popEnterTransition = { fadeIn(tween(FADE_MS, delayMillis = FADE_OUT_MS)) },
+            popExitTransition = { fadeOut(tween(FADE_OUT_MS)) },
         ) {
             // Auth flow
             composable(Routes.LANDING) {
@@ -225,11 +250,11 @@ fun WiFindNavGraph() {
                     initialFirstName = prefillFirstName,
                     initialLastName = prefillLastName,
                     onSave = { firstName, lastName ->
-                        // Saved as one display name: "First Last" (max 30 characters)
+                        // Saved as first + last name, and "First Last" as the display name
                         scope.launch {
                             val uid = FirebaseAuthHelper.currentUid()
                             if (!uid.isNullOrBlank()) {
-                                WiFindRepository.saveUserName(uid, "$firstName $lastName")
+                                WiFindRepository.saveUserName(uid, firstName, lastName)
                             }
                         }
                         nav.navigate(Routes.HOME) {
@@ -283,7 +308,7 @@ fun WiFindNavGraph() {
             composable(Routes.PROFILE) {
                 ProfileScreen(
                     onHistoryClick = { nav.navigate(Routes.HISTORY) },
-                    onSettingsClick = { nav.navigate(Routes.SETTINGS_IN_PROFILE) },
+                    onPermissionsClick = { nav.navigate(Routes.SETTINGS_IN_PROFILE) },
                     onAboutClick = { nav.navigate(Routes.ABOUT) },
                     isGuest = isGuest,
                     onSignIn = startGoogleSignIn,
@@ -298,24 +323,33 @@ fun WiFindNavGraph() {
                             }
                         }
                     },
-                    onNameChange = { name ->
-                        // Save name to Firestore
-                        val uid = FirebaseAuthHelper.currentUid()
-                        if (uid != null) {
-                            kotlinx.coroutines.MainScope().launch {
-                                com.wifind.app.data.repository.WiFindRepository.saveUserName(uid, name)
-                            }
-                        }
-                    },
                 )
             }
-            composable(Routes.HISTORY) {
+            composable(
+                Routes.HISTORY,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 HistoryScreen(onBack = { nav.popBackStack() })
             }
-            composable(Routes.SETTINGS_IN_PROFILE) {
+            composable(
+                Routes.SETTINGS_IN_PROFILE,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 SettingsInProfileScreen(onBack = { nav.popBackStack() })
             }
-            composable(Routes.ABOUT) {
+            composable(
+                Routes.ABOUT,
+                enterTransition = { slideIn() },
+                exitTransition = { fadeOut(tween(FADE_MS)) },
+                popEnterTransition = { fadeIn(tween(FADE_MS)) },
+                popExitTransition = { slideOut() },
+            ) {
                 AboutScreen(onBack = { nav.popBackStack() })
             }
             composable(
@@ -352,20 +386,12 @@ fun WiFindNavGraph() {
                     },
                 )
             }
-            composable(
-                Routes.SETTINGS,
-                enterTransition = { slideIn() },
-                exitTransition = { fadeOut(tween(FADE_MS)) },
-                popEnterTransition = { fadeIn(tween(FADE_MS)) },
-                popExitTransition = { slideOut() },
-            ) {
-                SettingsScreen(onBack = { nav.popBackStack() })
-            }
         }
     }
 }
 
 private const val FADE_MS = 220
+private const val FADE_OUT_MS = 90
 private const val SLIDE_MS = 300
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideIn(): EnterTransition =

@@ -76,15 +76,13 @@ fun SettingsInProfileScreen(onBack: () -> Unit) {
             .verticalScroll(scrollState)
             .padding(horizontal = WiFindDimens.screenHPadding, vertical = 16.dp),
     ) {
-        BackTitleRow(title = stringResource(R.string.settings_title), onBack = onBack)
+        BackTitleRow(title = stringResource(R.string.settings_permissions), onBack = onBack, horizontalPadding = 0.dp)
 
         // Permissions section
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SectionHeader(title = stringResource(R.string.settings_permissions))
-
             PermissionRow(
                 icon = { Icon(Icons.Filled.LocationOn, contentDescription = null, tint = WiFindPalette.ink, modifier = Modifier.size(24.dp)) },
                 title = stringResource(R.string.settings_permissions_location),
@@ -126,7 +124,7 @@ fun SettingsInProfileScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("Version", style = WiFindType.body1, color = WiFindPalette.ink)
-                Text(stringResource(R.string.settings_version_fmt, "1.0.0-mvp"), style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.6f))
+                Text(stringResource(R.string.settings_version_fmt, "1.0"), style = WiFindType.body1, color = WiFindPalette.ink.copy(alpha = 0.6f))
             }
         }
     }
@@ -134,7 +132,7 @@ fun SettingsInProfileScreen(onBack: () -> Unit) {
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(title, style = WiFindType.sectionHeading, color = WiFindPalette.ink, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
+    Text(title, style = WiFindType.sectionHeading, color = WiFindPalette.ink, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
 }
 
 @Composable
