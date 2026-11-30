@@ -70,6 +70,65 @@ class SpotStatsTest {
     }
 
     @Test
+    fun summarize_ignoresWifiReports() {
+        val spot = makeSpot("s1", "Library")
+        val reports = listOf(
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 2), createdEpochMs = 1_000L),
+            makeReport("s1", Carrier.WIFI, Transport.WIFI, mapOf(Purpose.STREAMING to 5), createdEpochMs = 2_000L),
+        )
+        val summary = SpotStats.summarize(spot, reports)
+
+        assertEquals(2.0, summary.overall!!, 0.001)
+        assertEquals(1, summary.reportCount)
+        assertEquals(1_000L, summary.lastTestedEpochMs)
+    }
+
+    @Test
+    fun summarize_wifiOnlySpot_hasNoRating() {
+        val reports = listOf(
+            makeReport("s1", Carrier.WIFI, Transport.WIFI, mapOf(Purpose.STREAMING to 5)),
+        )
+        val summary = SpotStats.summarize(makeSpot("s1", "Library"), reports)
+
+        assertNull(summary.overall)
+        assertEquals(0, summary.reportCount)
+    }
+
+    @Test
+    fun recommendedByCarrier_usesOnlyThatCarriersRating() {
+        val library = SpotStats.summarize(
+            makeSpot("s1", "Library"),
+            listOf(
+                makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 1)),
+                makeReport("s1", Carrier.SMART, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5)),
+            ),
+        )
+        val canteen = SpotStats.summarize(
+            makeSpot("s2", "Canteen"),
+            listOf(makeReport("s2", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 4))),
+        )
+
+        val globe = SpotStats.recommendedByCarrier(listOf(library, canteen), Carrier.GLOBE)
+
+        assertEquals(listOf("Canteen", "Library"), globe.map { it.spot.name })
+        assertEquals(1.0, globe.last().overall!!, 0.001)
+    }
+
+    @Test
+    fun carrierStats_ratingMatchesSpotRatingForThatCarrier() {
+        val reports = listOf(
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5, Purpose.BROWSING to 1)),
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5)),
+            makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5)),
+        )
+        val summary = SpotStats.summarize(makeSpot("s1", "Library"), reports)
+        val globe = SpotStats.carrierStats(reports, null).first { it.carrier == Carrier.GLOBE }
+
+        assertEquals(3.0, summary.overall!!, 0.001)
+        assertEquals(summary.overall!!, globe.avgRating!!, 0.001)
+    }
+
+    @Test
     fun carrierStats_excludesWifiReports() {
         val reports = listOf(
             makeReport("s1", Carrier.GLOBE, Transport.CELLULAR, mapOf(Purpose.STREAMING to 5), 30.0, 40),
@@ -128,11 +187,11 @@ class SpotStatsTest {
             SpotStats.summarize(spot3, reports.filter { it.spotId == "s3" }),
         )
 
-        val globeFiltered = SpotStats.recommendedByCarrier(summaries, Carrier.GLOBE, reports)
+        val globeFiltered = SpotStats.recommendedByCarrier(summaries, Carrier.GLOBE)
         assertEquals(1, globeFiltered.size)
         assertEquals("Library", globeFiltered.first().spot.name)
 
-        val allCarriers = SpotStats.recommendedByCarrier(summaries, null, reports)
+        val allCarriers = SpotStats.recommendedByCarrier(summaries, null)
         assertEquals(3, allCarriers.size)
     }
 
@@ -144,7 +203,7 @@ class SpotStatsTest {
         )
         val summaries = listOf(SpotStats.summarize(spot, reports))
 
-        val ditoFiltered = SpotStats.recommendedByCarrier(summaries, Carrier.DITO, reports)
+        val ditoFiltered = SpotStats.recommendedByCarrier(summaries, Carrier.DITO)
         assertTrue(ditoFiltered.isEmpty())
     }
 }

@@ -102,7 +102,6 @@ fun SpotsScreen(
     vm: SpotsViewModel = viewModel(),
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
-    val reports by WiFindRepository.reports.collectAsState()
     val areas by WiFindRepository.areas.collectAsState()
     val status by vm.status.collectAsState()
     val panel by vm.panel.collectAsState()
@@ -169,10 +168,9 @@ fun SpotsScreen(
         WiFindRepository.search(query).map { it.id to it.name }
     }
 
-    // Filter summaries by carrier filter
-    val filteredSummaries = remember(summaries, reports, carrierFilter) {
-        if (carrierFilter == null) summaries
-        else SpotStats.recommendedByCarrier(summaries, carrierFilter, reports)
+    // With a carrier selected, ratings and latest test come from that carrier only
+    val filteredSummaries = remember(summaries, carrierFilter) {
+        SpotStats.forCarrier(summaries, carrierFilter)
     }
 
     Column(
@@ -282,7 +280,7 @@ fun SpotsScreen(
                                     onAddLocation = guardedAddLocation,
                                 )
                                 is SpotsPanel.Spot -> {
-                                    val s = summaries.firstOrNull { it.spot.id == p.spotId }
+                                    val s = filteredSummaries.firstOrNull { it.spot.id == p.spotId }
                                     if (s == null) {
                                         ConnectionPanel(
                                             status, testing = false, missingAccess = missing.isNotEmpty(),

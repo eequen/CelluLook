@@ -35,6 +35,8 @@
     <string name="home_carrier_globe">Globe</string>
     <string name="home_carrier_smart">Smart</string>
     <string name="home_carrier_dito">DITO</string>
+    <string name="home_no_carrier_ratings_title">No %1$s ratings yet</string>
+    <string name="home_no_carrier_ratings_body">Only mobile data tests are counted. Try another carrier or add a rating from Spots.</string>
 
     <!-- Spots -->
     <string name="spots_title">Campus Spots</string>

@@ -31,9 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,14 +61,13 @@ fun HomeScreen(
     onGoToSpots: () -> Unit,
 ) {
     val summaries by WiFindRepository.summaries.collectAsState()
-    val reports by WiFindRepository.reports.collectAsState()
     val loading by WiFindRepository.loading.collectAsState()
     val error by WiFindRepository.error.collectAsState()
     val configured by WiFindRepository.isConfigured.collectAsState()
-    var carrierFilter by remember { mutableStateOf<Carrier?>(null) }
-    
-    // Filter recommended by carrier
-    val top = SpotStats.recommendedByCarrier(summaries, carrierFilter, reports).take(3)
+    val carrierFilter by SharedState.homeCarrierFilter.collectAsState()
+
+    // Ranked by the selected carrier's own ratings
+    val top = SpotStats.recommendedByCarrier(summaries, carrierFilter).take(3)
 
     Column(
         modifier = Modifier
@@ -96,7 +92,7 @@ fun HomeScreen(
         // Carrier filter chips
         CarrierFilterChips(
             selected = carrierFilter,
-            onSelect = { carrierFilter = it },
+            onSelect = { SharedState.homeCarrierFilter.value = it },
         )
         Spacer(Modifier.height(14.dp))
 
@@ -152,8 +148,10 @@ fun HomeScreen(
                 )
             }
             top.isEmpty() -> NoticeCard(
-                "No rated spots yet",
-                "Go to Spots, test your connection, and add the first location.",
+                carrierFilter?.let { stringResource(R.string.home_no_carrier_ratings_title, it.label) }
+                    ?: "No rated spots yet",
+                carrierFilter?.let { stringResource(R.string.home_no_carrier_ratings_body) }
+                    ?: "Go to Spots, test your connection, and add the first location.",
                 modifier = Modifier.clickable(onClick = onGoToSpots),
             )
             else -> Column(verticalArrangement = Arrangement.spacedBy(WiFindDimens.spotCardSpacing)) {
@@ -167,6 +165,7 @@ fun HomeScreen(
 private fun CarrierFilterChips(
     selected: Carrier?,
     onSelect: (Carrier?) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val chips: List<Pair<Carrier?, String>> = listOf(
         null to stringResource(R.string.home_carrier_all),
@@ -176,7 +175,7 @@ private fun CarrierFilterChips(
     )
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -207,11 +206,29 @@ private fun CarrierFilterChips(
 @Composable
 fun AllSpotsScreen(onBack: () -> Unit, onSpotClick: (String) -> Unit) {
     val summaries by WiFindRepository.summaries.collectAsState()
-    val rated = SpotStats.recommended(summaries)
-    val unrated = summaries.filter { it.overall == null }.sortedBy { it.spot.name }
+    val carrierFilter by SharedState.homeCarrierFilter.collectAsState()
+    val rated = SpotStats.recommendedByCarrier(summaries, carrierFilter)
+    // With a carrier selected, show only the spots that carrier has ratings for
+    val unrated =
+        if (carrierFilter == null) summaries.filter { it.overall == null }.sortedBy { it.spot.name }
+        else emptyList()
 
     Column(Modifier.fillMaxSize()) {
         BackTitleRow(title = "Recommended Spots", onBack = onBack)
+        CarrierFilterChips(
+            selected = carrierFilter,
+            onSelect = { SharedState.homeCarrierFilter.value = it },
+            modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
+        )
+        Spacer(Modifier.height(14.dp))
+        val carrier = carrierFilter
+        if (carrier != null && rated.isEmpty()) {
+            NoticeCard(
+                stringResource(R.string.home_no_carrier_ratings_title, carrier.label),
+                stringResource(R.string.home_no_carrier_ratings_body),
+                modifier = Modifier.padding(horizontal = WiFindDimens.screenHPadding),
+            )
+        }
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(WiFindDimens.spotCardSpacing),
             contentPadding = PaddingValues(
