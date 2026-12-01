@@ -30,6 +30,39 @@ class AreaMatcherTest {
     }
 
     @Test
+    fun proximity_hasThreeLevels() {
+        assertEquals(AreaMatcher.Proximity.AT, AreaMatcher.proximityOf(30.0))
+        assertEquals(AreaMatcher.Proximity.NEAR, AreaMatcher.proximityOf(45.0))
+        assertEquals(AreaMatcher.Proximity.NEAR, AreaMatcher.proximityOf(60.0))
+        assertEquals(AreaMatcher.Proximity.FAR, AreaMatcher.proximityOf(61.0))
+    }
+
+    @Test
+    fun nearest_returnsClosestWithDistance() {
+        val n = AreaMatcher.nearest(listOf(far, near), 13.7840, 121.0740)!!
+        assertEquals(near, n.area)
+        assertEquals(AreaMatcher.Proximity.AT, n.proximity)
+    }
+
+    @Test
+    fun isInRange_allowsWithin60mAndBlocksFarAreas() {
+        assertEquals(true, AreaMatcher.isInRange(near, 13.7840, 121.0740))
+        assertEquals(false, AreaMatcher.isInRange(far, 13.7840, 121.0740))
+        assertEquals(true, AreaMatcher.isInRange(area("Annex", null, null), 13.7840, 121.0740))
+    }
+
+    @Test
+    fun nearest_isNullWhenNoAreaHasCoordinates() {
+        assertNull(AreaMatcher.nearest(listOf(area("Annex", null, null)), 13.7840, 121.0740))
+    }
+
+    @Test
+    fun formatDistance_usesMetersThenKm() {
+        assertEquals("20 m", AreaMatcher.formatDistance(20.4))
+        assertEquals("1.2 km", AreaMatcher.formatDistance(1200.0))
+    }
+
+    @Test
     fun sortByDistance_putsNearestFirstAndUnknownLast() {
         val noPin = area("Annex", null, null)
         val sorted = AreaMatcher.sortByDistance(listOf(noPin, far, near), 13.7840, 121.0740)

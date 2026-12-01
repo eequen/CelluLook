@@ -10,7 +10,11 @@ import kotlin.math.sqrt
 /** Rules for picking an area and building a spot name on the Rate screen. */
 object AreaMatcher {
 
+    /** Within this distance you are "at" the area: auto-selected, and no duplicate area can be made. */
     const val AUTO_SELECT_METERS = 30.0
+
+    /** Between 30 m and this, we only suggest the area ("You're 45 m from ..."). */
+    const val SUGGEST_METERS = 60.0
     const val MAX_ACCURACY_METERS = 50f
 
     /** Same limits as firestore.rules. */
@@ -40,6 +44,34 @@ object AreaMatcher {
             .minByOrNull { it.second }
             ?.first
     }
+
+    enum class Proximity { AT, NEAR, FAR }
+
+    /** The nearest area, how far it is, and which of the 3 levels that distance falls in. */
+    data class Nearest(val area: Area, val meters: Double, val proximity: Proximity)
+
+    fun proximityOf(meters: Double): Proximity = when {
+        meters <= AUTO_SELECT_METERS -> Proximity.AT
+        meters <= SUGGEST_METERS -> Proximity.NEAR
+        else -> Proximity.FAR
+    }
+
+    /** Nearest area with coordinates, at any distance. Null if no area has coordinates. */
+    fun nearest(areas: List<Area>, lat: Double, lon: Double): Nearest? =
+        areas
+            .filter { it.hasLocation }
+            .map { it to distanceMeters(lat, lon, it.lat!!, it.lon!!) }
+            .minByOrNull { it.second }
+            ?.let { (area, m) -> Nearest(area, m, proximityOf(m)) }
+
+    /** Rating is only allowed for an area within 60 m. Areas without coordinates can't be checked, so they pass. */
+    fun isInRange(area: Area, lat: Double, lon: Double): Boolean =
+        !area.hasLocation || distanceMeters(lat, lon, area.lat!!, area.lon!!) <= SUGGEST_METERS
+
+    /** "20 m", "1.2 km". */
+    fun formatDistance(meters: Double): String =
+        if (meters < 1000) "${meters.toInt().coerceAtLeast(1)} m"
+        else String.format(java.util.Locale.US, "%.1f km", meters / 1000)
 
     /** Nearest first. Areas without coordinates, or an unknown position, go by name. */
     fun sortByDistance(areas: List<Area>, lat: Double?, lon: Double?): List<Area> {

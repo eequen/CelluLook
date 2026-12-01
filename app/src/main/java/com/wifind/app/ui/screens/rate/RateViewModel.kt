@@ -14,6 +14,7 @@ import com.wifind.app.data.repository.WiFindRepository
 import com.wifind.app.device.LocationHelper
 import com.wifind.app.device.TestResult
 import com.wifind.app.ui.state.SharedState
+import com.wifind.app.util.CampusGeo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class RateViewModel(app: Application) : AndroidViewModel(app) {
+
+    /** Where the phone is, as far as rating is concerned. */
+    enum class Place { CHECKING, NO_LOCATION, OUTSIDE, ON_CAMPUS }
 
     data class UiState(
         val checked: Set<Purpose> = emptySet(),
@@ -43,7 +47,15 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
         val hereAccuracy: Float? = null,
         val creatingArea: Boolean = false,
         val showNewAreaDialog: Boolean = false,
+        val place: Place = Place.CHECKING,
+        /** Closest area and how far it is. Drives "You're 20 m from Cafeteria". */
+        val nearest: AreaMatcher.Nearest? = null,
+        /** A friendly note (not an error), e.g. "You're already at Cafeteria". */
+        val areaNotice: String? = null,
     ) {
+        /** Adding spots and rating are only allowed on campus. */
+        val canRate: Boolean get() = place == Place.ON_CAMPUS
+
         /** Name of the spot that will be rated, or null if nothing is chosen yet. */
         val spotName: String?
             get() = pickedSpot?.name ?: areaName?.let { AreaMatcher.spotName(it, detail) }
@@ -74,6 +86,7 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
             detail = it.detail.take(AreaMatcher.maxDetailLength(area.name)),
             pickedSpot = null,
             areaError = null,
+            areaNotice = null,
             submitError = null,
         )
     }
@@ -99,31 +112,48 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun canPinSpots(): Boolean = location.canPinSpots() && location.isLocationOn()
 
-    /** Gets the current position, then auto-selects an area if none is chosen. */
+    /** Gets the current position, checks it is on campus, then auto-selects an area. */
     fun locate() {
         viewModelScope.launch {
-            val here = location.current() ?: return@launch
+            if (!location.canPinSpots() || !location.isLocationOn()) {
+                _ui.update { it.copy(place = Place.NO_LOCATION) }
+                return@launch
+            }
+            val here = location.current()
+            if (here == null) {
+                _ui.update { it.copy(place = Place.NO_LOCATION) }
+                return@launch
+            }
             _ui.update {
                 it.copy(
                     hereLat = here.latitude,
                     hereLon = here.longitude,
                     hereAccuracy = if (here.hasAccuracy()) here.accuracy else null,
+                    place = if (CampusGeo.contains(here.latitude, here.longitude)) Place.ON_CAMPUS else Place.OUTSIDE,
                 )
             }
             autoSelectArea()
         }
     }
 
-    /** Picks the nearest area within 30 m. Never replaces a choice already made. */
+    /**
+     * Updates the nearest area, and picks it when it is within 30 m. Only on campus.
+     * Never replaces a choice already made.
+     */
     fun autoSelectArea() {
         val s = _ui.value
         val lat = s.hereLat ?: return
         val lon = s.hereLon ?: return
-        if (s.areaId != null || s.pickedSpot != null) return
-        AreaMatcher.autoSelect(WiFindRepository.areas.value, lat, lon, s.hereAccuracy)?.let { setArea(it) }
+        val areas = WiFindRepository.areas.value
+        _ui.update { it.copy(nearest = AreaMatcher.nearest(areas, lat, lon)) }
+        if (!s.canRate || s.areaId != null || s.pickedSpot != null) return
+        AreaMatcher.autoSelect(areas, lat, lon, s.hereAccuracy)?.let { setArea(it) }
     }
 
-    /** "+ New area": reuses an area with the same name, otherwise creates one here. */
+    /**
+     * "+ New area": reuses an area with the same name. Otherwise, only on campus, and
+     * never when an existing area is already within 30 m (that one is selected instead).
+     */
     fun addArea(name: String) {
         val key = Area.keyOf(name)
         val existing = WiFindRepository.areas.value.firstOrNull { it.nameKey == key }
@@ -132,16 +162,28 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (_ui.value.creatingArea) return
-        _ui.update { it.copy(creatingArea = true, areaError = null) }
+        _ui.update { it.copy(creatingArea = true, areaError = null, areaNotice = null) }
         viewModelScope.launch {
             try {
                 val here = location.current()
                 if (here == null) {
                     _ui.update { it.copy(areaError = "Turn on location to add a new area.") }
+                } else if (!CampusGeo.contains(here.latitude, here.longitude)) {
+                    _ui.update { it.copy(place = Place.OUTSIDE, areaError = OUTSIDE_MESSAGE) }
                 } else {
-                    val area = WiFindRepository.createArea(name, here.latitude, here.longitude)
-                    if (area != null) setArea(area)
-                    else _ui.update { it.copy(areaError = "Couldn't add the area. Try again.") }
+                    val nearby = AreaMatcher
+                        .nearest(WiFindRepository.areas.value, here.latitude, here.longitude)
+                        ?.takeIf { it.proximity == AreaMatcher.Proximity.AT }
+                    if (nearby != null) {
+                        setArea(nearby.area)
+                        _ui.update {
+                            it.copy(areaNotice = "You're already at ${nearby.area.name}, so we selected it instead of making a new area.")
+                        }
+                    } else {
+                        val area = WiFindRepository.createArea(name, here.latitude, here.longitude)
+                        if (area != null) setArea(area)
+                        else _ui.update { it.copy(areaError = "Couldn't add the area. Try again.") }
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -156,6 +198,18 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
     fun submit(onDone: (isNewSpot: Boolean) -> Unit) {
         val s = _ui.value
         if (s.submitting || s.creatingArea) return
+        if (!s.canRate) {
+            _ui.update {
+                it.copy(
+                    submitError = when (it.place) {
+                        Place.OUTSIDE -> OUTSIDE_MESSAGE
+                        Place.CHECKING -> "Still checking your location. Try again in a moment."
+                        else -> "Turn on location to rate."
+                    },
+                )
+            }
+            return
+        }
         val test = SharedState.lastTest.value
 
         val spotName = s.spotName
@@ -183,8 +237,24 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(submitting = true, submitError = null) }
         viewModelScope.launch {
             try {
+                // Check again at the moment of submitting: the student may have walked off campus
+                val now = location.current() ?: throw IllegalStateException("Turn on location to rate.")
+                if (!CampusGeo.contains(now.latitude, now.longitude)) {
+                    _ui.update { it.copy(place = Place.OUTSIDE) }
+                    throw IllegalStateException(OUTSIDE_MESSAGE)
+                }
+                // You can only rate the area you are actually at (within 60 m)
+                val chosenAreaId = s.pickedSpot?.areaId ?: s.areaId
+                val chosenArea = chosenAreaId?.let { id -> WiFindRepository.areas.value.firstOrNull { it.id == id } }
+                if (chosenArea != null && !AreaMatcher.isInRange(chosenArea, now.latitude, now.longitude)) {
+                    val m = AreaMatcher.distanceMeters(now.latitude, now.longitude, chosenArea.lat!!, chosenArea.lon!!)
+                    throw IllegalStateException(
+                        "You're ${AreaMatcher.formatDistance(m)} from ${chosenArea.name}. " +
+                            "Get within ${AreaMatcher.SUGGEST_METERS.toInt()} m of it to rate it."
+                    )
+                }
                 val existing = WiFindRepository.findByName(spotName)
-                val here = if (existing == null) location.current() else null
+                val here = if (existing == null) now else null
                 // Do not move an existing spot that already belongs to an area
                 val setAreaFields = existing == null || existing.areaId == null
                 val testWithManual = withManualNetwork(test, s)
@@ -211,6 +281,8 @@ class RateViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+private const val OUTSIDE_MESSAGE = "You're outside the campus. You can only add areas and rate while you're on campus."
 
 fun needsManualCarrier(test: TestResult): Boolean =
     test.report.transport != Transport.WIFI && test.report.carrier == Carrier.UNKNOWN
