@@ -1,0 +1,207 @@
+<resources>
+    <string name="app_name">CelluLook</string>
+    <string name="tagline">Find where you can actually connect</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_spots">Spots</string>
+    <string name="nav_compare">Compare</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Header/back -->
+    <string name="back">Back</string>
+
+    <!-- Auth / Landing -->
+    <string name="landing_title">CelluLook</string>
+    <string name="landing_subtitle">Find the best mobile data spots on campus</string>
+    <string name="landing_continue">Continue with Google</string>
+    <string name="landing_guest">Continue as guest</string>
+    <string name="landing_guest_hint">Guests can browse the map and ratings and test their connection, but need to sign in with Google to rate a spot.</string>
+    <string name="name_form_title">What should we call you?</string>
+    <string name="name_form_first_hint">First name</string>
+    <string name="name_form_last_hint">Last name</string>
+    <string name="name_form_save">Save &amp; Start</string>
+    <string name="name_form_error">Please enter your first and last name</string>
+
+    <!-- Home -->
+    <string name="home_loading">Loading shared ratings…</string>
+    <string name="home_load_error_title">Couldn\'t load shared ratings</string>
+    <string name="home_load_error_body">%1$s — tap to retry</string>
+    <string name="home_carrier_all">All</string>
+    <string name="home_carrier_globe">Globe</string>
+    <string name="home_carrier_smart">Smart</string>
+    <string name="home_carrier_dito">DITO</string>
+    <string name="home_no_carrier_ratings_title">No %1$s ratings yet</string>
+    <string name="home_no_carrier_ratings_body">Only mobile data tests are counted. Try another carrier or add a rating from Spots.</string>
+
+    <!-- Spots -->
+    <string name="spots_title">Campus Spots</string>
+    <string name="spots_subtitle">Find a connection for your next task</string>
+    <string name="spots_search_hint">Search campus locations</string>
+    <string name="spots_filter_all">All</string>
+    <string name="spots_filter_carrier_all">All</string>
+    <string name="spots_filter_carrier_globe">Globe</string>
+    <string name="spots_filter_carrier_smart">Smart</string>
+    <string name="spots_filter_carrier_dito">DITO</string>
+    <string name="spots_your_connection">YOUR CONNECTION</string>
+    <string name="spots_test_connection">Test my connection</string>
+    <string name="spots_testing">Testing your connection…</string>
+    <string name="spots_missing_access">Location and phone access are off, so your Wi-Fi name, carrier, and map pins may be missing. Tap to allow.</string>
+    <string name="spots_accuracy">Location accuracy: ±%1$d m</string>
+    <string name="spots_location_unavailable">Location unavailable</string>
+    <string name="spots_fullscreen_enter">Expand map</string>
+    <string name="spots_fullscreen_exit">Collapse map</string>
+
+    <!-- Rate -->
+    <string name="rate_title">Rate Connection Quality</string>
+    <string name="rate_name_existing">Adding your rating to this existing spot.</string>
+    <string name="rate_select_tasks">Select all tasks you\'ve tried at this location.</string>
+    <string name="rate_where_title">Where are you?</string>
+    <string name="rate_area_choose">Choose an area</string>
+    <string name="rate_area_adding">Adding area…</string>
+    <string name="rate_spot_name">Spot: %1$s</string>
+    <string name="rate_did_you_mean">Did you mean \"%1$s\"?</string>
+    <string name="rate_name_new">This will be added as a new spot at your location.</string>
+    <string name="rate_name_no_location">New spot. Location is off, so it won\'t have a map pin.</string>
+    <string name="rate_spots_in_area">Existing spots in this area:</string>
+    <string name="rate_loc_checking">Checking your location…</string>
+    <string name="rate_location_needed">Turn on location to add areas or rate.</string>
+    <string name="rate_outside_campus">You\'re outside the campus. You can only add areas and rate while you\'re on campus.</string>
+    <string name="rate_loc_at">You\'re at %1$s (%2$s)</string>
+    <string name="rate_loc_near">You\'re %1$s from %2$s</string>
+    <string name="rate_loc_use">Rate %1$s instead?</string>
+    <string name="rate_loc_far">No area detected here. Nearest: %1$s (%2$s)</string>
+    <string name="map_outside_campus">You\'re outside the campus</string>
+    <string name="map_outside_campus_detail">You can test your connection, but adding locations is only allowed on campus.</string>
+    <string name="spots_add_outside_hint">Available on campus only. Just arrived? Tap the location button on the map.</string>
+    <string name="spots_sign_in_to_add">Sign in to add a rating</string>
+    <string name="map_nearest">Nearest: %1$s (%2$s)</string>
+    <string name="rate_area_too_far">You\'re too far from %1$s. Get within %2$d m of it to rate it.</string>
+    <string name="rate_area_label">Area</string>
+    <string name="rate_area_new">New area</string>
+    <string name="rate_area_new_hint">Enter new area name</string>
+    <string name="rate_area_new_save">Create</string>
+    <string name="rate_detail_label">Detail (optional)</string>
+    <string name="rate_detail_hint">e.g., 3rd floor near elevator</string>
+    <string name="rate_submit">Submit Ratings</string>
+    <string name="rate_submitting">Submitting…</string>
+    <string name="rate_no_test">No connection test yet</string>
+    <string name="rate_no_test_msg">Go back to Spots and tap Test my connection first.</string>
+    <string name="rate_wifi_note">Wi-Fi test — not counted in carrier ratings.</string>
+    <string name="rate_wifi_blocked">You\'re on Wi-Fi. Turn off Wi-Fi and test again on mobile data to rate this spot.</string>
+    <string name="rate_success_title">Ratings Submitted Successfully!</string>
+    <string name="rate_success_new">Location added! Your experience helps other students find the best spots for their needs!</string>
+    <string name="rate_success_existing">Your experience helps other students find the best spots for their needs!</string>
+    <string name="rate_success_continue">Continue</string>
+    <string name="rate_success_spot_added">New Spot Added</string>
+    <string name="rate_success_rating_added">Rating Added</string>
+    <string name="rate_success_help_others">Your experience helps other students find the best spots!</string>
+
+    <!-- Spot panel -->
+    <string name="spot_tested_ago">Tested %1$s · Compare carriers ›</string>
+    <string name="spot_compare_carriers">Compare carriers ›</string>
+
+    <!-- Compare -->
+    <string name="compare_avg_rating">Avg rating</string>
+
+    <!-- Profile -->
+    <string name="profile_history">My Ratings History</string>
+    <string name="profile_permissions_sub">Location, phone and Wi-Fi access</string>
+    <string name="profile_about">About CelluLook</string>
+    <string name="profile_logout">Log out</string>
+    <string name="profile_anonymous">Guest</string>
+    <string name="profile_anon_hint">Sign in with Google to rate spots and keep your ratings across devices</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_in_to_rate_title">Sign in to rate</string>
+    <string name="sign_in_to_rate_message">Sign in with Google to rate this spot.</string>
+    <string name="not_now">Not now</string>
+    <string name="history_title">My Ratings</string>
+    <string name="history_empty">You haven\'t submitted any ratings yet.</string>
+    <string name="history_edit">Edit rating</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_confirm_delete">Delete this rating?</string>
+    <string name="history_confirm_delete_body">This can\'t be undone.</string>
+    <string name="history_unknown_spot">Unknown spot</string>
+    <string name="history_cancel">Cancel</string>
+    <string name="history_edit_rating_title">Edit rating</string>
+    <string name="history_save">Save</string>
+    <string name="history_failed">Couldn\'t save the change. Check your connection and try again.</string>
+    <string name="history_edited">Edited %1$s</string>
+    <string name="history_not_rated">Not rated</string>
+    <string name="profile_edit_name">Edit name</string>
+    <string name="profile_name_save_failed">Couldn\'t save your name. Try again.</string>
+    <string name="profile_history_none">No ratings yet</string>
+    <string name="profile_history_count">%1$d ratings. View, edit or delete</string>
+    <string name="profile_about_sub">What CelluLook is and how ratings work</string>
+    <string name="about_ratings_title">How ratings work</string>
+    <string name="about_ratings_body">Rate each task from 1 to 5 stars. Ratings can only be submitted from a mobile data test, so turn off Wi-Fi before you test.</string>
+    <string name="about_view_guide">View star rating guide</string>
+    <string name="about_credits_title">Credits</string>
+    <string name="about_credit_campus">Made for BatStateU Alangilan students</string>
+    <string name="about_credit_osm">OpenStreetMap tiles via osmdroid</string>
+    <string name="about_credit_firebase">Firebase Firestore and Auth</string>
+
+    <!-- Settings (in Profile) -->
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_permissions_location">Location (for map pins)</string>
+    <string name="settings_permissions_phone">Phone state (for carrier info)</string>
+    <string name="settings_permissions_wifi">Wi-Fi state (for network info)</string>
+
+    <!-- About -->
+    <string name="about_title">About CelluLook</string>
+    <string name="about_description">CelluLook helps BatStateU students find the best mobile data spots on campus. Submit your connection tests and ratings to help others!\n\nTagline: "Find where you can actually connect."</string>
+    <string name="about_version">Version %1$s</string>
+
+    <!-- Star Rating Guide -->
+    <string name="star_guide_title">What do the stars mean?</string>
+    <string name="star_guide_tap">Tap a star to rate</string>
+    <string name="star_guide_line">%1$d · %2$s: %3$s</string>
+    <string-array name="star_labels">
+        <item>Unusable</item>
+        <item>Poor</item>
+        <item>Fair</item>
+        <item>Good</item>
+        <item>Excellent</item>
+    </string-array>
+    <string-array name="star_guide_streaming">
+        <item>Won\'t play</item>
+        <item>Keeps buffering even at low quality</item>
+        <item>Plays at low quality, some buffering</item>
+        <item>Smooth at 480p–720p, rare buffering</item>
+        <item>HD with no buffering</item>
+    </string-array>
+    <string-array name="star_guide_online_class">
+        <item>Can\'t join</item>
+        <item>Keeps dropping, audio breaks up</item>
+        <item>Audio OK, video choppy</item>
+        <item>Smooth audio and video, rare lag</item>
+        <item>Smooth video, screen sharing without lag</item>
+    </string-array>
+    <string-array name="star_guide_uploading">
+        <item>Upload fails</item>
+        <item>Small files are very slow or fail</item>
+        <item>Small files OK, big files slow</item>
+        <item>Files up to about 50 MB upload fine</item>
+        <item>Big files upload fast</item>
+    </string-array>
+    <string-array name="star_guide_downloading">
+        <item>Download fails</item>
+        <item>Small files are very slow or fail</item>
+        <item>Small files OK, big files slow</item>
+        <item>Files up to about 50 MB download fine</item>
+        <item>Big files download fast</item>
+    </string-array>
+    <string-array name="star_guide_browsing">
+        <item>Pages won\'t load</item>
+        <item>Very slow, often times out</item>
+        <item>Loads after a few seconds</item>
+        <item>Loads quickly</item>
+        <item>Loads instantly</item>
+    </string-array>
+
+
+    <!-- Errors -->
+
+    <!-- Settings placeholder -->
+    <string name="settings_version_fmt">Version %1$s</string>
+</resources>
