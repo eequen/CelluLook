@@ -56,6 +56,10 @@ class SpotsViewModel(app: Application) : AndroidViewModel(app) {
     private val _locationAccuracy = MutableStateFlow<Float?>(null)
     val locationAccuracy: StateFlow<Float?> = _locationAccuracy.asStateFlow()
 
+    /** Last known position (lat, lon), used for "You're 20 m from Cafeteria". */
+    private val _here = MutableStateFlow<Pair<Double, Double>?>(null)
+    val here: StateFlow<Pair<Double, Double>?> = _here.asStateFlow()
+
     private val _locationUnavailable = MutableStateFlow(false)
     val locationUnavailable: StateFlow<Boolean> = _locationUnavailable.asStateFlow()
 
@@ -85,11 +89,15 @@ class SpotsViewModel(app: Application) : AndroidViewModel(app) {
         if (locationJob?.isActive == true) return
         locationJob = viewModelScope.launch {
             location.lastKnown()?.takeIf { it.hasAccuracy() }?.let {
+                _here.value = it.latitude to it.longitude
                 _locationAccuracy.value = it.accuracy
                 _locationUnavailable.value = false
             }
             val fresh = location.currentWithAccuracy()?.first?.takeIf { it.hasAccuracy() }
-            if (fresh != null) _locationAccuracy.value = fresh.accuracy
+            if (fresh != null) {
+                _here.value = fresh.latitude to fresh.longitude
+                _locationAccuracy.value = fresh.accuracy
+            }
             _locationUnavailable.value = _locationAccuracy.value == null
         }
     }

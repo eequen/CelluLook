@@ -155,6 +155,8 @@ fun RateScreen(
             ) {
                 Text(stringResource(R.string.rate_where_title), style = WiFindType.sectionHeading, color = WiFindPalette.ink)
 
+                LocationStatus(ui = ui.value, onUseArea = vm::setArea)
+
                 DropdownAreaField(
                     label = stringResource(R.string.rate_area_label),
                     areas = AreaMatcher.sortByDistance(areas, ui.value.hereLat, ui.value.hereLon),
@@ -162,12 +164,28 @@ fun RateScreen(
                     selectedAreaName = ui.value.areaName ?: stringResource(R.string.rate_area_choose),
                     onSelect = vm::setArea,
                     onNew = { vm.setShowNewAreaDialog(true) },
+                    canAdd = ui.value.canRate,
+                    hereLat = ui.value.hereLat,
+                    hereLon = ui.value.hereLon,
                 )
                 if (ui.value.creatingArea) {
                     Text(stringResource(R.string.rate_area_adding), style = WiFindType.caption, color = WiFindPalette.navy)
                 }
                 ui.value.areaError?.let {
                     Text(it, style = WiFindType.caption, color = WiFindPalette.errorRed)
+                }
+                val chosen = areas.firstOrNull { it.id == ui.value.areaId }
+                val tooFar = chosen != null && ui.value.hereLat != null && ui.value.hereLon != null &&
+                    !AreaMatcher.isInRange(chosen, ui.value.hereLat!!, ui.value.hereLon!!)
+                if (tooFar) {
+                    Text(
+                        stringResource(R.string.rate_area_too_far, chosen!!.name, AreaMatcher.SUGGEST_METERS.toInt()),
+                        style = WiFindType.caption,
+                        color = WiFindPalette.errorRed,
+                    )
+                }
+                ui.value.areaNotice?.let {
+                    Text(it, style = WiFindType.caption, color = WiFindPalette.navy)
                 }
 
                 // Detail text field
@@ -340,6 +358,17 @@ fun RateScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        } else if (ui.value.place == RateViewModel.Place.OUTSIDE || ui.value.place == RateViewModel.Place.NO_LOCATION) {
+            Text(
+                stringResource(
+                    if (ui.value.place == RateViewModel.Place.OUTSIDE) R.string.rate_outside_campus
+                    else R.string.rate_location_needed
+                ),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Medium),
+                color = WiFindPalette.errorRed,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         } else {
             PrimaryButton(
                 text = if (ui.value.submitting) stringResource(R.string.rate_submitting) else stringResource(R.string.rate_submit),
@@ -377,6 +406,50 @@ fun RateScreen(
     }
 }
 
+/** "You're at Cafeteria", "You're 45 m from Cafeteria", or why rating is blocked. */
+@Composable
+private fun LocationStatus(ui: RateViewModel.UiState, onUseArea: (Area) -> Unit) {
+    val n = ui.nearest
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (ui.place) {
+            RateViewModel.Place.CHECKING ->
+                Text(stringResource(R.string.rate_loc_checking), style = WiFindType.cardSubtitle, color = WiFindPalette.ink.copy(alpha = 0.7f))
+            RateViewModel.Place.NO_LOCATION ->
+                Text(stringResource(R.string.rate_location_needed), style = WiFindType.cardSubtitle, color = WiFindPalette.errorRed)
+            RateViewModel.Place.OUTSIDE ->
+                Text(stringResource(R.string.rate_outside_campus), style = WiFindType.cardSubtitle, color = WiFindPalette.errorRed)
+            RateViewModel.Place.ON_CAMPUS -> when {
+                n == null -> Unit
+                n.proximity == AreaMatcher.Proximity.AT -> Text(
+                    stringResource(R.string.rate_loc_at, n.area.name, AreaMatcher.formatDistance(n.meters)),
+                    style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                    color = WiFindPalette.ratingGood,
+                )
+                n.proximity == AreaMatcher.Proximity.NEAR -> {
+                    Text(
+                        stringResource(R.string.rate_loc_near, AreaMatcher.formatDistance(n.meters), n.area.name),
+                        style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                        color = WiFindPalette.ink,
+                    )
+                    if (ui.areaId != n.area.id) {
+                        Text(
+                            stringResource(R.string.rate_loc_use, n.area.name),
+                            style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                            color = WiFindPalette.navy,
+                            modifier = Modifier.clickable { onUseArea(n.area) }.padding(vertical = 4.dp),
+                        )
+                    }
+                }
+                else -> Text(
+                    stringResource(R.string.rate_loc_far, n.area.name, AreaMatcher.formatDistance(n.meters)),
+                    style = WiFindType.cardSubtitle,
+                    color = WiFindPalette.ink.copy(alpha = 0.7f),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DropdownAreaField(
     label: String,
@@ -385,6 +458,9 @@ private fun DropdownAreaField(
     selectedAreaName: String,
     onSelect: (Area) -> Unit,
     onNew: () -> Unit,
+    canAdd: Boolean,
+    hereLat: Double?,
+    hereLon: Double?,
 ) {
     var open by remember { mutableStateOf(false) }
     val shape = com.wifind.app.ui.theme.WiFindShapes.small
@@ -424,7 +500,9 @@ private fun DropdownAreaField(
         ) {
             areas.forEach { area ->
                 val isSelected = area.id == selectedAreaId
+                val reachable = hereLat == null || hereLon == null || AreaMatcher.isInRange(area, hereLat, hereLon)
                 androidx.compose.material3.DropdownMenuItem(
+                    enabled = reachable,
                     text = {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -433,13 +511,27 @@ private fun DropdownAreaField(
                             if (isSelected) Icon(Icons.Filled.CheckCircle, null, tint = WiFindPalette.navy, modifier = Modifier.size(18.dp))
                             else Spacer(Modifier.size(18.dp))
                             Spacer(Modifier.width(12.dp))
-                            Text(area.name, color = WiFindPalette.ink, style = WiFindType.body1)
+                            Text(
+                                area.name,
+                                color = WiFindPalette.ink.copy(alpha = if (reachable) 1f else 0.4f),
+                                style = WiFindType.body1,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (hereLat != null && hereLon != null && area.hasLocation) {
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    AreaMatcher.formatDistance(AreaMatcher.distanceMeters(hereLat, hereLon, area.lat!!, area.lon!!)),
+                                    color = WiFindPalette.ink.copy(alpha = 0.6f),
+                                    style = WiFindType.caption,
+                                )
+                            }
                         }
                     },
                     onClick = { onSelect(area); open = false },
                 )
             }
 
+            if (canAdd) {
             androidx.compose.material3.HorizontalDivider(thickness = 0.5.dp, color = WiFindPalette.cardBorder)
             androidx.compose.material3.DropdownMenuItem(
                 text = {
@@ -454,6 +546,7 @@ private fun DropdownAreaField(
                 },
                 onClick = { onNew(); open = false },
             )
+            }
         }
         }
     }

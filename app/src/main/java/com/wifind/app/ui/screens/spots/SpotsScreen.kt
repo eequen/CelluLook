@@ -78,7 +78,9 @@ import com.wifind.app.data.model.Purpose
 import com.wifind.app.data.model.Transport
 import com.wifind.app.data.repository.SpotStats
 import com.wifind.app.data.repository.SpotSummary
+import com.wifind.app.data.repository.AreaMatcher
 import com.wifind.app.data.repository.WiFindRepository
+import com.wifind.app.util.CampusGeo
 import com.wifind.app.device.ConnectionStatus
 import com.wifind.app.device.LocationHelper
 import com.wifind.app.device.TestResult
@@ -121,6 +123,7 @@ fun SpotsScreen(
     val fullScreen by vm.fullScreen.collectAsState()
     val locationAccuracy by vm.locationAccuracy.collectAsState()
     val locationUnavailable by vm.locationUnavailable.collectAsState()
+    val here by vm.here.collectAsState()
     val focus = LocalFocusManager.current
     val mapController = remember { CampusMapController() }
 
@@ -274,6 +277,10 @@ fun SpotsScreen(
                                 .fillMaxWidth()
                                 .padding(10.dp),
                         ) {
+                            here?.let { (lat, lon) ->
+                                RangeChip(lat, lon, areas)
+                                Spacer(Modifier.height(8.dp))
+                            }
                             Row(
                                 Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -505,6 +512,30 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
                 modifier = Modifier.size(18.dp),
             )
         }
+    }
+}
+
+/** "You're at Cafeteria", "You're 20 m from Cafeteria", or "You're outside the campus". */
+@Composable
+private fun RangeChip(lat: Double, lon: Double, areas: List<com.wifind.app.data.model.Area>) {
+    val text = if (!CampusGeo.contains(lat, lon)) {
+        stringResource(R.string.map_outside_campus)
+    } else {
+        val n = AreaMatcher.nearest(areas, lat, lon)
+        when {
+            n == null -> return
+            n.proximity == AreaMatcher.Proximity.AT -> stringResource(R.string.rate_loc_at, n.area.name, AreaMatcher.formatDistance(n.meters))
+            n.proximity == AreaMatcher.Proximity.NEAR -> stringResource(R.string.rate_loc_near, AreaMatcher.formatDistance(n.meters), n.area.name)
+            else -> stringResource(R.string.map_nearest, n.area.name, AreaMatcher.formatDistance(n.meters))
+        }
+    }
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(WiFindPalette.navSelected.copy(alpha = 0.95f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(text, style = WiFindType.caption, color = WiFindPalette.ink)
     }
 }
 
