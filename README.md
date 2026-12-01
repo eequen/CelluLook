@@ -1,4 +1,4 @@
-# WiFind: Wireless Information Finder for Internet Networks and Data
+# CelluLook: A Mobile Cellular Signal Finder and Monitoring System
 
 A student-powered connectivity map for Android.
 
