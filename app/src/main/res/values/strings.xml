@@ -16,7 +16,7 @@
     <string name="landing_subtitle">Find the best mobile data spots on campus</string>
     <string name="landing_continue">Continue with Google</string>
     <string name="landing_guest">Continue as guest</string>
-    <string name="landing_guest_hint">Guests can browse the map and ratings, but need to sign in with Google to rate a spot.</string>
+    <string name="landing_guest_hint">Guests can browse the map and ratings and test their connection, but need to sign in with Google to rate a spot.</string>
     <string name="name_form_title">What should we call you?</string>
     <string name="name_form_first_hint">First name</string>
     <string name="name_form_last_hint">Last name</string>
@@ -72,6 +72,9 @@
     <string name="rate_loc_use">Rate %1$s instead?</string>
     <string name="rate_loc_far">No area detected here. Nearest: %1$s (%2$s)</string>
     <string name="map_outside_campus">You\'re outside the campus</string>
+    <string name="map_outside_campus_detail">You can test your connection, but adding locations is only allowed on campus.</string>
+    <string name="spots_add_outside_hint">Available on campus only. Just arrived? Tap the location button on the map.</string>
+    <string name="spots_sign_in_to_add">Sign in to add a rating</string>
     <string name="map_nearest">Nearest: %1$s (%2$s)</string>
     <string name="rate_area_too_far">You\'re too far from %1$s. Get within %2$d m of it to rate it.</string>
     <string name="rate_area_label">Area</string>

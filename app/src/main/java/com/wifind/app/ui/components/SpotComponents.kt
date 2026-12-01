@@ -60,7 +60,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 
-fun ratingLabel(value: Double): String = String.format(Locale.US, "%.1f/5", value)
+/** One decimal, except whole numbers: "4.5/5", "5/5". Rounds first, so 4.96 is "5/5". */
+fun ratingLabel(value: Double): String =
+    String.format(Locale.US, "%.1f", value).removeSuffix(".0") + "/5"
 
 fun ratingColor(value: Double) = when {
     value >= 4.0 -> WiFindPalette.ratingGood
@@ -158,16 +160,20 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(WiFindDimens.buttonRadius)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(42.dp)
-            .shadow(3.dp, shape, clip = false)
+            .shadow(if (enabled) 3.dp else 0.dp, shape, clip = false)
             .clip(shape)
-            .background(WiFindGradients.navyVertical)
-            .clickable(enabled = !loading, onClick = onClick),
+            .then(
+                if (enabled) Modifier.background(WiFindGradients.navyVertical)
+                else Modifier.background(WiFindPalette.cardBorder)
+            )
+            .clickable(enabled = enabled && !loading, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (loading) {

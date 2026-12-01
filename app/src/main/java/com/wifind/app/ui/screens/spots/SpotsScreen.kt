@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -143,11 +144,8 @@ fun SpotsScreen(
         }
     }
 
-    // Guests can browse, but only Google users can rate (see firestore.rules).
+    // Guests can browse and test, but only Google users can rate (see firestore.rules).
     var showSignInPrompt by remember { mutableStateOf(false) }
-    val guardedTest: () -> Unit = {
-        if (isGuest) showSignInPrompt = true else vm.runTest()
-    }
     val guardedAddLocation: () -> Unit = {
         if (isGuest) showSignInPrompt = true else onAddLocation()
     }
@@ -197,6 +195,11 @@ fun SpotsScreen(
 
     LaunchedEffect(refresh) { vm.refreshLocation() }
     val locationAllowed = remember(refresh) { LocationHelper(context).hasPermission() }
+    // Unknown position is not treated as outside: the Rate screen checks again before saving
+    val outsideCampus = here?.let { (lat, lon) -> !CampusGeo.contains(lat, lon) } == true
+    // The student may have moved since the last fix, so refresh it when results appear
+    val showingResults = panel is SpotsPanel.Results
+    LaunchedEffect(showingResults) { if (showingResults) vm.refreshLocation() }
 
     // Everything that changes between normal and full screen is animated, so it is smooth both ways
     val hPad by animateDpAsState(if (fullScreen) 0.dp else WiFindDimens.screenHPadding, tween(FULLSCREEN_MS), label = "hPad")
@@ -260,15 +263,17 @@ fun SpotsScreen(
                         )
                         // Not AnimatedVisibility directly: inside Box nested in Column it resolves to
                         // the ColumnScope overload and fails to compile. See FullScreenFade below.
-                        FullScreenFade(
-                            visible = fullScreen,
-                            modifier = Modifier.align(Alignment.TopStart),
-                        ) {
-                            CarrierFilterChips(
-                                selected = carrierFilter,
-                                onSelect = vm::setCarrierFilter,
-                                modifier = Modifier.padding(10.dp),
-                            )
+                        Column(Modifier.align(Alignment.TopStart).fillMaxWidth()) {
+                            FullScreenFade(visible = fullScreen) {
+                                CarrierFilterChips(
+                                    selected = carrierFilter,
+                                    onSelect = vm::setCarrierFilter,
+                                    modifier = Modifier.padding(10.dp),
+                                )
+                            }
+                            if (outsideCampus) {
+                                OutsideCampusAlert(Modifier.padding(10.dp))
+                            }
                         }
                         // Task filter, map buttons, and (full screen only) the tapped spot card
                         Column(
@@ -277,7 +282,7 @@ fun SpotsScreen(
                                 .fillMaxWidth()
                                 .padding(10.dp),
                         ) {
-                            here?.let { (lat, lon) ->
+                            here?.takeUnless { outsideCampus }?.let { (lat, lon) ->
                                 RangeChip(lat, lon, areas)
                                 Spacer(Modifier.height(8.dp))
                             }
@@ -324,7 +329,7 @@ fun SpotsScreen(
                             when (val p = panel) {
                                 SpotsPanel.Connection -> ConnectionPanel(
                                     status, testing = false, missingAccess = missing.isNotEmpty(),
-                                    onAllow = onAllow, onTest = guardedTest,
+                                    onAllow = onAllow, onTest = vm::runTest,
                                     locationAccuracy = locationAccuracy,
                                     locationUnavailable = locationUnavailable,
                                 )
@@ -338,13 +343,15 @@ fun SpotsScreen(
                                     result = p.result,
                                     onBack = vm::backToConnection,
                                     onAddLocation = guardedAddLocation,
+                                    isGuest = isGuest,
+                                    outsideCampus = outsideCampus,
                                 )
                                 is SpotsPanel.Spot -> {
                                     val s = filteredSummaries.firstOrNull { it.spot.id == p.spotId }
                                     if (s == null) {
                                         ConnectionPanel(
                                             status, testing = false, missingAccess = missing.isNotEmpty(),
-                                            onAllow = onAllow, onTest = guardedTest,
+                                            onAllow = onAllow, onTest = vm::runTest,
                                             locationAccuracy = locationAccuracy,
                                             locationUnavailable = locationUnavailable,
                                         )
@@ -515,19 +522,46 @@ private fun TaskFilter(selected: Purpose?, onSelect: (Purpose?) -> Unit, modifie
     }
 }
 
-/** "You're at Cafeteria", "You're 20 m from Cafeteria", or "You're outside the campus". */
+/** Warning shown over the top of the map while the student is off campus. */
+@Composable
+private fun OutsideCampusAlert(modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .shadow(4.dp, shape, clip = false)
+            .clip(shape)
+            .background(WiFindPalette.alertFill)
+            .border(1.dp, WiFindPalette.errorRed, shape)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Warning, null, tint = WiFindPalette.errorRed, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.map_outside_campus),
+                style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Bold),
+                color = WiFindPalette.errorRed,
+            )
+            Text(
+                stringResource(R.string.map_outside_campus_detail),
+                style = WiFindType.caption,
+                color = WiFindPalette.ink,
+            )
+        }
+    }
+}
+
+/** "You're at Cafeteria" or "You're 20 m from Cafeteria". Only shown on campus. */
 @Composable
 private fun RangeChip(lat: Double, lon: Double, areas: List<com.wifind.app.data.model.Area>) {
-    val text = if (!CampusGeo.contains(lat, lon)) {
-        stringResource(R.string.map_outside_campus)
-    } else {
-        val n = AreaMatcher.nearest(areas, lat, lon)
-        when {
-            n == null -> return
-            n.proximity == AreaMatcher.Proximity.AT -> stringResource(R.string.rate_loc_at, n.area.name, AreaMatcher.formatDistance(n.meters))
-            n.proximity == AreaMatcher.Proximity.NEAR -> stringResource(R.string.rate_loc_near, AreaMatcher.formatDistance(n.meters), n.area.name)
-            else -> stringResource(R.string.map_nearest, n.area.name, AreaMatcher.formatDistance(n.meters))
-        }
+    val n = AreaMatcher.nearest(areas, lat, lon) ?: return
+    val distance = AreaMatcher.formatDistance(n.meters)
+    val text = when (n.proximity) {
+        AreaMatcher.Proximity.AT -> stringResource(R.string.rate_loc_at, n.area.name, distance)
+        AreaMatcher.Proximity.NEAR -> stringResource(R.string.rate_loc_near, distance, n.area.name)
+        else -> stringResource(R.string.map_nearest, n.area.name, distance)
     }
     Box(
         Modifier
@@ -660,7 +694,13 @@ private fun ConnectionPanel(
 }
 
 @Composable
-private fun ResultsPanel(result: TestResult, onBack: () -> Unit, onAddLocation: () -> Unit) {
+private fun ResultsPanel(
+    result: TestResult,
+    onBack: () -> Unit,
+    onAddLocation: () -> Unit,
+    isGuest: Boolean,
+    outsideCampus: Boolean,
+) {
     Column(Modifier.fillMaxWidth().padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -673,25 +713,43 @@ private fun ResultsPanel(result: TestResult, onBack: () -> Unit, onAddLocation: 
         }
         Spacer(Modifier.height(8.dp))
         TestResultRows(result)
+        val onWifi = result.report.transport == Transport.WIFI || result.report.carrier == Carrier.WIFI
+        val action = resultsAction(onWifi, outsideCampus, isGuest)
         if (result.speedFailed) {
             Text(
-                "Speed test couldn't reach the internet. You can still rate this spot.",
+                if (action == ResultsAction.ADD) {
+                    "Speed test couldn't reach the internet. You can still rate this spot."
+                } else {
+                    "Speed test couldn't reach the internet."
+                },
                 style = WiFindType.cardSubtitle,
                 color = WiFindPalette.ink,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        val onWifi = result.report.transport == Transport.WIFI || result.report.carrier == Carrier.WIFI
         Spacer(Modifier.height(10.dp))
-        if (onWifi) {
+        when (action) {
             // Only mobile data tests can be rated, so there is no Add Location on Wi-Fi.
-            Text(
+            ResultsAction.WIFI_BLOCKED -> Text(
                 stringResource(R.string.rate_wifi_blocked),
                 style = WiFindType.cardSubtitle.copy(fontWeight = FontWeight.Medium),
                 color = WiFindPalette.errorRed,
             )
-        } else {
-            PrimaryButton(text = "Add Location", onClick = onAddLocation)
+            ResultsAction.OUTSIDE_CAMPUS -> {
+                PrimaryButton(text = "Add Location", onClick = {}, enabled = false)
+                Text(
+                    stringResource(R.string.spots_add_outside_hint),
+                    style = WiFindType.caption,
+                    color = WiFindPalette.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+            }
+            ResultsAction.SIGN_IN -> PrimaryButton(
+                text = stringResource(R.string.spots_sign_in_to_add),
+                onClick = onAddLocation,
+            )
+            ResultsAction.ADD -> PrimaryButton(text = "Add Location", onClick = onAddLocation)
         }
     }
 }
