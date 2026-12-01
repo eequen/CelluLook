@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="32">
+    <!--
+        One path with evenOdd fill: the inner circle is cut out, so the map shows
+        through it. The tip touches the bottom edge to stay on the exact location.
+        The rating color is applied at runtime with a tint.
+    -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,1C5.9,1 1,5.9 1,12C1,20.5 12,32 12,32C12,32 23,20.5 23,12C23,5.9 18.1,1 12,1Z M12,7a5,5 0,1 1,0 10a5,5 0,1 1,0 -10Z" />
+</vector>
